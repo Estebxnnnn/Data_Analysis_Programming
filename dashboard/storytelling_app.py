@@ -332,8 +332,11 @@ def panel(*children):
     return html.Div(className="tc-panel", children=list(children))
 
 
-def graph(id_: str):
-    return dcc.Graph(id=id_, config={"displaylogo": False})
+def graph(id_: str, scroll_zoom: bool | None = None):
+    config = {"displaylogo": False}
+    if scroll_zoom is not None:          # maps zoom with the mouse wheel by default; off so the page scrolls
+        config["scrollZoom"] = scroll_zoom
+    return dcc.Graph(id=id_, config=config)
 
 
 def storm_options(story: pd.DataFrame) -> list[dict]:
@@ -365,7 +368,7 @@ def build_layout():
             panel(html.Div(id="narrative", className="tc-narrative p-2")),
             html.Div("3 · Has a storm like this happened before?", className="tc-section"),
             dbc.Row(className="g-3", children=[
-                dbc.Col(lg=8, children=panel(graph("fig-map"))),
+                dbc.Col(lg=8, children=panel(graph("fig-map", scroll_zoom=False))),
                 dbc.Col(lg=4, children=panel(graph("fig-sim"),
                                              html.Div("Tip: click a bar to highlight that storm on the map and on "
                                                       "the wind chart; click it again to show all.",
