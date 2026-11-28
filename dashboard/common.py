@@ -1,0 +1,181 @@
+"""Shared pieces of the two Dash applications (Workshop 4).
+
+* Gold file discovery and loading with pandas.read_parquet (the dashboards never read
+  Silver, Bronze or any external API: the Gold layer is their only data source).
+* One colour-blind-safe palette (Okabe & Ito) used by both dashboards.
+* Header, metric card and figure helpers, so that every chart has a title, labelled
+  axes and a source annotation.
+
+Where the Gold files are looked for, in order:
+  1. TCMON_GOLD_DIR, if set;
+  2. <repository>/datalake_gold (written by the gold_processing DAG);
+  3. the newest workshop_*/samples/gold folder of the repository, so that a fresh
+     clone shows real Gold data before the pipeline has run (a banner says so).
+"""
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+import pandas as pd
+import plotly.graph_objects as go
+from dash import html
+
+REPO = Path(__file__).resolve().parents[1]
+PROJECT = "TC-Analog Monitor"
+TEAM = "Team 4 – Data Analysis Programming, Universidad Distrital"
+TOPIC = "Tropical cyclones: the current storm compared with similar storms since 1980"
+
+# Okabe & Ito (2008) colour-blind-safe palette
+OKABE_ITO = ["#0072B2", "#E69F00", "#009E73", "#CC79A7", "#56B4E9", "#D55E00", "#F0E442", "#000000"]
+STATUS_COLORS = {"ok": "#009E73", "warn": "#E69F00", "fail": "#D55E00", "info": "#8C8C8C", "n/a": "#C8C8C8"}
+SOURCE_COLORS = {"ibtracs_active": "#0072B2", "gdacs_tc": "#CC79A7"}
+SOURCE_NAMES = {"ibtracs_active": "IBTrACS best track", "gdacs_tc": "GDACS alerts"}
+ALERT_COLORS = {"Green": "#009E73", "Orange": "#E69F00", "Red": "#D55E00"}
+BAND_COLORS = {"high": "#08519C", "moderate": "#4292C6", "low": "#9ECAE1"}
+CURRENT_COLOR = "#000000"
+FONT = "Segoe UI, Helvetica Neue, Arial, sans-serif"
+
+
+@dataclass
+class GoldFile:
+    kind: str
+    path: Path | None
+    df: pd.DataFrame
+    is_sample: bool
+
+    @property
+    def run_ts(self) -> str:
+        return self.path.stem.split("_", 1)[1] if self.path else "-"
+
+    @property
+    def updated(self) -> str:
+        if self.df.empty or "computed_at_utc" not in self.df:
+            return "no data"
+        ts = pd.to_datetime(self.df["computed_at_utc"].iloc[0], utc=True)
+        return f"{ts:%d %b %Y %H:%M} UTC"
+
+
+def gold_dirs() -> list[tuple[Path, bool]]:
+    dirs: list[tuple[Path, bool]] = []
+    if os.getenv("TCMON_GOLD_DIR"):
+        dirs.append((Path(os.environ["TCMON_GOLD_DIR"]), False))
+    dirs.append((REPO / "datalake_gold", False))
+    for d in sorted(REPO.glob("workshop_*/samples/gold"), reverse=True):
+        dirs.append((d, True))
+    return dirs
+
+
+def load_latest(kind: str) -> GoldFile:
+    """Newest <kind>_YYYYMMDD_HHMMSS.parquet (kind = governance | storytelling)."""
+    for folder, is_sample in gold_dirs():
+        files = sorted(folder.glob(f"{kind}_????????_??????.parquet"))
+        if files:
+            return GoldFile(kind, files[-1], pd.read_parquet(files[-1]), is_sample)
+    return GoldFile(kind, None, pd.DataFrame(), False)
+
+
+# ----------------------------------------------------------------- layout
+def header(title: str, subtitle: str, gold: GoldFile, extra=None) -> html.Div:
+    """Project title, topic angle, team name and data last-updated timestamp."""
+    source = gold.path.name if gold.path else "no Gold file found"
+    banner = []
+    if gold.is_sample:
+        banner = [html.Div("Showing the sample Gold file committed to the repository: run the pipeline to see "
+                           "live data.", className="alert alert-warning py-1 px-2 mb-0 mt-2 small")]
+    if gold.path is None:
+        banner = [html.Div("No Gold file found. Trigger the gold_processing DAG in Airflow (localhost:8080).",
+                           className="alert alert-danger py-1 px-2 mb-0 mt-2 small")]
+    return html.Div(className="tc-header", children=[
+        html.Div(className="d-flex flex-wrap justify-content-between align-items-end gap-2", children=[
+            html.Div([
+                html.Div(PROJECT.upper(), className="tc-eyebrow"),
+                html.H1(title, className="tc-title"),
+                html.Div(subtitle, className="tc-subtitle"),
+            ]),
+            html.Div(className="text-end small", children=[
+                html.Div(TEAM),
+                html.Div(TOPIC, className="text-muted"),
+                html.Div([html.Span("Data last updated: "), html.B(gold.updated, id=f"{gold.kind}-updated")]),
+                html.Div([html.Span("Gold file: "), html.Code(source, id=f"{gold.kind}-file")]),
+                *(extra or []),
+            ]),
+        ]),
+        *banner,
+    ])
+
+
+def metric_card(label: str, value: str, note: str = "", status: str | None = None, id_: str | None = None):
+    color = STATUS_COLORS.get(status or "", "#D0D7DE")
+    return html.Div(className="tc-card", style={"borderTop": f"4px solid {color}"}, children=[
+        html.Div(label, className="tc-card-label"),
+        html.Div(value, className="tc-card-value", id=id_) if id_ else html.Div(value, className="tc-card-value"),
+        html.Div(note, className="tc-card-note"),
+    ])
+
+
+def fmt(value, digits: int = 1, unit: str = "") -> str:
+    if value is None or (isinstance(value, float) and pd.isna(value)):
+        return "n/a"
+    return f"{value:,.{digits}f}{unit}"
+
+
+# ----------------------------------------------------------------- figures
+def style_figure(fig: go.Figure, title: str, source: str, x_title: str | None = None,
+                 y_title: str | None = None, height: int = 380, legend: bool = True) -> go.Figure:
+    """Common look: title, axis titles, legend on top, source annotation at the bottom."""
+    fig.update_layout(
+        title={"text": title, "x": 0.01, "xanchor": "left", "font": {"size": 15}},
+        font={"family": FONT, "size": 12, "color": "#24292F"},
+        template="plotly_white", height=height, showlegend=legend,
+        margin={"l": 10, "r": 10, "t": 60, "b": 70},
+        legend={"orientation": "h", "yanchor": "bottom", "y": 1.0, "xanchor": "right", "x": 1.0, "title": None},
+        hoverlabel={"font": {"family": FONT}},
+    )
+    if x_title is not None:
+        fig.update_xaxes(title_text=x_title)
+    if y_title is not None:
+        fig.update_yaxes(title_text=y_title)
+    fig.add_annotation(text=f"Source: {source}", xref="paper", yref="paper", x=0, y=0, yshift=-58,
+                       xanchor="left", yanchor="bottom", showarrow=False, font={"size": 10, "color": "#6E7781"})
+    return fig
+
+
+def empty_figure(message: str, title: str = "", height: int = 300) -> go.Figure:
+    fig = go.Figure()
+    fig.update_layout(template="plotly_white", height=height, title={"text": title, "x": 0.01},
+                      xaxis={"visible": False}, yaxis={"visible": False},
+                      annotations=[{"text": message, "xref": "paper", "yref": "paper", "x": 0.5, "y": 0.5,
+                                    "showarrow": False, "font": {"size": 13, "color": "#6E7781"}}])
+    return fig
+
+
+CSS = """
+body { background: #F6F8FA; font-family: %s; }
+.tc-header { background: #ffffff; border-bottom: 1px solid #D0D7DE; padding: 14px 20px; margin-bottom: 14px; }
+.tc-eyebrow { font-size: 11px; letter-spacing: .12em; color: #0072B2; font-weight: 600; }
+.tc-title { font-size: 24px; font-weight: 600; margin: 2px 0 2px 0; }
+.tc-subtitle { color: #57606A; font-size: 14px; }
+.tc-card { background: #fff; border: 1px solid #D0D7DE; border-radius: 6px; padding: 10px 14px; height: 100%%; }
+.tc-card-label { font-size: 12px; color: #57606A; text-transform: uppercase; letter-spacing: .04em; }
+.tc-card-value { font-size: 26px; font-weight: 600; line-height: 1.2; margin-top: 4px; }
+.tc-card-note { font-size: 12px; color: #6E7781; }
+.tc-panel { background: #fff; border: 1px solid #D0D7DE; border-radius: 6px; padding: 6px 8px; height: 100%%; }
+.tc-section { font-size: 13px; font-weight: 600; color: #57606A; text-transform: uppercase; letter-spacing: .06em;
+              margin: 18px 0 8px 2px; }
+.tc-footer { color: #6E7781; font-size: 12px; padding: 16px 4px 24px 4px; }
+.tc-narrative { font-size: 15px; line-height: 1.55; }
+""" % FONT
+
+
+def index_string(title: str) -> str:
+    """Dash page template with the shared CSS inlined (no extra asset folder needed)."""
+    return ("<!DOCTYPE html><html><head>{%metas%}<title>" + title + "</title>{%favicon%}{%css%}"
+            "<style>" + CSS + "</style></head><body>{%app_entry%}<footer>{%config%}{%scripts%}{%renderer%}"
+            "</footer></body></html>")
+
+
+def run(app, default_port: int) -> None:
+    app.run(host=os.getenv("DASH_HOST", "127.0.0.1"), port=int(os.getenv("DASH_PORT", default_port)),
+            debug=os.getenv("DASH_DEBUG", "0") == "1")

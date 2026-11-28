@@ -1,0 +1,7 @@
+# Dashboards (Workshop 4): two Plotly Dash apps that read the Gold Parquet files.
+#   pip install -r dashboard/requirements.txt
+dash>=2.16,<4
+dash-bootstrap-components>=1.5,<3
+plotly>=5.20,<7
+pandas>=2.1
+pyarrow>=14
