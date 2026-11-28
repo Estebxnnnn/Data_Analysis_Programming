@@ -9,6 +9,10 @@
 #   docker compose up -d                  # start the stack
 #   http://localhost:8080                 # user / password: airflow / airflow
 #   docker compose down                   # stop (data stays in the bind-mounted folders)
+#
+# Workshop 4 dashboards (read only the Gold Parquet files):
+#   docker compose up -d dashboard-governance     ->  http://localhost:8050
+#   docker compose up -d dashboard-storytelling   ->  http://localhost:8051
 
 x-airflow-common: &airflow-common
   # Built ONCE by airflow-init (see below) and shared by every Airflow service:
@@ -143,6 +147,35 @@ services:
       _AIRFLOW_WWW_USER_USERNAME: ${_AIRFLOW_WWW_USER_USERNAME:-airflow}
       _AIRFLOW_WWW_USER_PASSWORD: ${_AIRFLOW_WWW_USER_PASSWORD:-airflow}
     user: "0:0"
+
+  # ---------------------------------------------------------------- Workshop 4 dashboards
+  # Small separate image (python:3.12-slim + Dash), shared by both services.
+  # The repository is mounted read-only; the apps read datalake_gold/ (or the committed
+  # samples in workshop_*/samples/gold when the lake is empty).
+  dashboard-governance: &dashboard
+    build: ./dashboard
+    image: tcmon-dashboard:1.0
+    working_dir: /app
+    command: python dashboard/governance_app.py
+    environment:
+      DASH_HOST: 0.0.0.0
+      DASH_PORT: "8050"
+      TCMON_GOLD_DIR: /app/datalake_gold
+    volumes:
+      - ./:/app:ro
+    ports:
+      - "8050:8050"
+    restart: unless-stopped
+
+  dashboard-storytelling:
+    <<: *dashboard                     # same image; the second build is served from the cache
+    command: python dashboard/storytelling_app.py
+    environment:
+      DASH_HOST: 0.0.0.0
+      DASH_PORT: "8051"
+      TCMON_GOLD_DIR: /app/datalake_gold
+    ports:
+      - "8051:8051"
 
 volumes:
   postgres-db-volume:
