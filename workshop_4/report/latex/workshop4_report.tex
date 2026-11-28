@@ -263,7 +263,14 @@ docker compose up -d --build dashboard-governance
 docker compose up -d --build dashboard-storytelling
 \end{lstlisting}
 
-\noindent The dashboard image is \code{python:3.12-slim} with Dash, Dash Bootstrap Components, Plotly, pandas and PyArrow; it builds in about 80~s and does not need the 2~GB Airflow image. Without Docker, \code{pip install -r dashboard/requirements.txt} and \code{python dashboard/governance\_app.py} start the same app. We cloned branch \code{workshop-4} into an empty folder and started the storytelling service with the command above; the page opened on the committed sample with its banner. The full pipeline starts as in Workshop~3, and the DAGs are visible at \code{localhost:8080} (Fig.~\ref{fig:airflow}).
+\noindent The dashboard image is \code{python:3.12-slim} with Dash, Dash Bootstrap Components, Plotly, pandas and PyArrow; it builds in about 80~s and does not need the 2~GB Airflow image. Without Docker, \code{pip install -r dashboard/requirements.txt} and \code{python dashboard/governance\_app.py} start the same app. To test the README we cloned the repository at tag \code{v1.0-workshop4} into an empty folder and ran the storytelling command above. The image was built and the page opened on the committed Gold sample of the clean run, with the banner that tells the reader to run the pipeline for live data (Fig.~\ref{fig:clone}). The full pipeline starts as in Workshop~3, and the DAGs are visible at \code{localhost:8080} (Fig.~\ref{fig:airflow}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fresh_clone_sample.png}
+\caption{Storytelling dashboard started from a fresh clone of tag \code{v1.0-workshop4}: no pipeline run, so it shows the committed sample and says so.}
+\label{fig:clone}
+\end{figure}
 
 \begin{figure}[t]
 \centering

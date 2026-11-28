@@ -8,7 +8,7 @@
 | Dashboard design, components, KPI and user-story mapping | `dashboard_design.md` |
 | Integration adjustments and clean-state run | `integration_log.md` |
 | Integration check report (22 checks, all PASS) | `evidence/integration_20261128_163613.md` |
-| Screenshots (Airflow, integration check, both dashboards) | `evidence/screenshots/` |
+| Screenshots (Airflow, integration check, both dashboards, fresh-clone test) | `evidence/screenshots/` |
 | Gold sample of the clean run (fallback for a fresh clone) | `samples/gold/` |
 
 How to run: see the *Dashboards (Workshop 4)* section of the main [README](../README.md).
