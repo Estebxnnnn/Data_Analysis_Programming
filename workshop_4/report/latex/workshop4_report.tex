@@ -1,0 +1,311 @@
+% =====================================================================
+%  Workshop 4 - Interactive Dashboards Report (IEEE conference layout)
+%  Team 4 - Tropical Cyclone Monitoring
+%  Data Analysis Programming 2026-II, Universidad Distrital FJC
+%  Build: pdflatex workshop4_report.tex (run twice)
+% =====================================================================
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+% ---------- page geometry (IEEE conference, US letter) --------------
+\usepackage[letterpaper,top=0.75in,bottom=1in,left=0.625in,right=0.625in,columnsep=0.25in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}            % Times text and math
+\usepackage[scaled=0.86]{helvet}
+\usepackage{courier}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{array,booktabs,tabularx,multirow,makecell}
+\usepackage{stfloats}            % bottom-placed double-column floats
+\usepackage{balance}
+\usepackage[hyphens]{url}
+\makeatletter\g@addto@macro\UrlBreaks{\do\_\do\&\do\=\do\?\do\.}\makeatother
+\usepackage[colorlinks=false,pdfborder={0 0 0},pdftitle={TC-Analog Monitor: Interactive Dashboards on the Gold Layer},pdfauthor={O. Pena, R. Lopez, B. Ramirez}]{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage[font=footnotesize,labelsep=period]{caption}
+\usepackage{enumitem}
+
+% ---------- editable values ----------------------------------------
+\newcommand{\repourl}{\url{https://github.com/Estebxnnnn/Data_Analysis_Programming}}
+
+% ---------- IEEE-like headings --------------------------------------
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\Alph{subsection}}
+\renewcommand{\thesubsubsection}{\arabic{subsubsection})}
+\titleformat{\section}{\centering\normalsize\scshape}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{10pt plus 2pt minus 2pt}{5pt plus 1pt}
+\titleformat{\subsection}{\normalsize\itshape}{\thesubsection.}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{7pt plus 2pt minus 1pt}{3pt plus 1pt}
+\titleformat{\subsubsection}[runin]{\normalsize\itshape}{\thesubsubsection}{0.4em}{}[:]
+\titlespacing*{\subsubsection}{\parindent}{3pt}{0.5em}
+
+% ---------- captions: "Fig. 1." below, "TABLE I" above ---------------
+\renewcommand{\figurename}{Fig.}
+\renewcommand{\thetable}{\Roman{table}}
+\DeclareCaptionFormat{ieeetable}{\centering\textsc{#1}\\\textsc{#3}\par}
+\DeclareCaptionLabelSeparator{ieeenone}{}
+\captionsetup[table]{format=ieeetable,labelsep=ieeenone,skip=3pt,font=footnotesize,name=TABLE}
+\captionsetup[figure]{skip=4pt,justification=justified,singlelinecheck=true}
+
+% ---------- misc ----------------------------------------------------
+\setlength{\parindent}{1em}
+\setlist{nosep,leftmargin=1.4em}
+\newcommand{\code}[1]{\texttt{\footnotesize #1}}
+\renewcommand{\arraystretch}{1.12}
+\setlength{\tabcolsep}{3.5pt}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\lstset{basicstyle=\ttfamily\scriptsize,breaklines=true,breakatwhitespace=false,
+        columns=fullflexible,keepspaces=true,frame=tb,framerule=0.4pt,
+        xleftmargin=2pt,xrightmargin=2pt,aboveskip=4pt,belowskip=4pt,
+        literate={°}{{$^\circ$}}1}
+\pagestyle{empty}
+\renewcommand{\lstlistingname}{Listing}
+\captionsetup[lstlisting]{font=footnotesize,labelsep=period,justification=centering,singlelinecheck=false,skip=2pt}
+\urlstyle{same}
+
+\begin{document}
+\twocolumn[{%
+\begin{center}
+{\fontsize{22}{26}\selectfont TC-Analog Monitor: Interactive Dashboards\\[2pt] on the Gold Layer of a Tropical Cyclone Pipeline\par}
+\vspace{6pt}
+{\small Data Analysis Programming, Semester 2026-II \textendash{} Workshop No.~4 (Interactive Dashboards with Plotly Dash)\par}
+\vspace{10pt}
+\begin{tabular}{@{}c@{\hspace{3.2em}}c@{\hspace{3.2em}}c@{}}
+\textit{Omar Peña} & \textit{Rosa López} & \textit{Brayan Ramírez}\\
+\footnotesize Student ID 20222020108 & \footnotesize Student ID 20222020134 & \footnotesize Student ID 20222020139
+\end{tabular}\\[4pt]
+{\footnotesize Computer Engineering Program, School of Engineering, Universidad Distrital Francisco José de Caldas, Bogotá, Colombia\\
+Team 4 \textendash{} Instructor: Eng. Carlos Andrés Sierra, M.Sc. \textendash{} November 28, 2026 \textendash{} Repository: \repourl{} (tag \code{v1.0-workshop4})\par}
+\vspace{12pt}
+\end{center}
+}]
+
+\noindent{\bfseries\itshape Abstract}\textbf{\textemdash This report closes the TC-Analog Monitor project with two Plotly Dash applications built on the Gold layer of Workshop~3. Before building them, the data lake was emptied with a new reset tool and the whole Bronze--Silver--Gold chain was run again from a clean state; a cross-layer check of 22 conditions passed without a warning. The governance dashboard (port 8050) is written for the data team and shows the quality KPIs with their thresholds: on 28 November the required fields were 100\% complete and every Silver file met the schema, while timeliness failed because the newest best-track fix was 108~h old. The storytelling dashboard (port 8051) is written for the emergency-management analyst of Workshop~1 and answers one question: has a storm like the current one happened before, and what did it do next? For XAVIER in the South Pacific the closest analog is RON (1998) with a similarity of 41/100, and all five analogs strengthened in the 48~h after their matching point. Both apps start with one Docker command from a fresh clone.}
+
+\vspace{4pt}
+\noindent{\bfseries\itshape Index Terms}\textbf{\textemdash Plotly Dash, data visualization, data governance, dashboards, medallion architecture, tropical cyclones, analog method.}
+
+\section{Executive Summary}
+
+Workshop~4 asks for the integration of the previous deliverables and for two separate dashboards that read only the Gold files of Workshop~3 \cite{ws4,ws3rep}. The guide again uses text-sentiment data in its examples. We kept its structure and replaced each component with its counterpart in our topic: the sentiment donut became the GDACS alert-level donut, the top keywords became the five most similar past storms, and the trend line became the wind of the current storm drawn next to the wind of its analogs. The team topic, the comparison of the current storm with similar historical storms \cite{ws1rep}, is the subject of the storytelling page.
+
+The work had three parts, one per team member. Rosa López prepared the integration: a reset tool, a verification tool, a new KPI and the end-to-end run (Section~\ref{sec:integration}). Brayan Ramírez wrote the shared layout module and the governance dashboard (Section~\ref{sec:gov}). Omar Peña wrote the storytelling dashboard (Section~\ref{sec:story}). Design decisions, reproducibility and the problems found are in Sections~\ref{sec:design}--\ref{sec:challenges}. All figures are screenshots of the running system on 28~November~2026 between 17:00 and 17:50~UTC.
+
+\section{Integration Adjustments}\label{sec:integration}
+
+The guide asks that the integration changes be kept apart from the improvements of Workshop~3. They are listed in \code{workshop\_4/integration\_log.md} and summarized in Table~\ref{tab:integration}.
+
+\begin{table}[t]
+\caption{Integration Adjustments of Workshop~4}\label{tab:integration}
+\centering\footnotesize
+\begin{tabularx}{\columnwidth}{@{}c L{2.6cm} Y@{}}
+\toprule
+\# & Change & Reason\\
+\midrule
+I1 & \code{reset\_lake} tool & clean-state run; files are moved to \code{datalake\_backup/}, not deleted\\
+I2 & \code{verify\_pipeline} tool & checks Bronze, Silver and Gold against each other and saves a Markdown report\\
+I3 & KPI V10, outlier rate per numeric field & the dashboard needs one value per field; Workshop~3 had one per rule\\
+I4 & delivered samples moved to \code{workshop\_N/samples/} & a reset would have removed files that earlier reports point to\\
+I5 & separate dashboard image & Dash does not need Spark or Airflow\\
+I6 & Gold sample of the clean run committed & a fresh clone can show the dashboards before any pipeline run\\
+I7 & Workshop~1 stub \code{dashboard/app.py} removed & replaced by the two apps\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Run from a Clean State}
+
+With the three DAGs paused, \code{reset\_lake} moved 159 files (159~MB) to \code{datalake\_backup/20261128\_155415/}. It keeps the folder layout and does not touch the Airflow metadata, so the run history of earlier weeks is still visible. We then triggered \code{bronze\_ingestion} at 15:56:54~UTC. The Silver FileSensor found the new run manifest and wrote one Parquet file at 16:01, and \code{gold\_processing}, triggered by hand, finished at 16:04:18 with 128 KPI values (36 KPI ids) and a storytelling table of 10 sections for 4 storms.
+
+\subsection{Cross-Layer Verification}
+
+A green DAG run only means that no task raised an exception. \code{verify\_pipeline} checks what the dashboards rely on: record counts in the Bronze envelopes, that every Silver file is in the manifest and the other way round, the 38-field Silver schema, lineage to existing Bronze files, that the newest governance and storytelling files come from the same Gold run, that they contain every column, KPI and section the apps read, and that Gold ran after the newest Silver file. All 22 checks passed (Fig.~\ref{fig:verify}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{integration_check.png}
+\caption{Output of \code{verify\_pipeline} after the clean run: 4 Bronze, 8 Silver and 10 Gold checks, all PASS. The report is saved in \code{workshop\_4/evidence/}.}
+\label{fig:verify}
+\end{figure}
+
+\subsection{New KPI}
+
+The guide asks for the outlier rate per numeric field. Workshop~3 measured outliers per rule (physical bounds, wind change, translation speed), which does not answer ``which field is suspicious''. KPI V10 counts, for each numeric field of the Silver schema, the values flagged as out of physical range, plus the statistical flags that apply to wind and speed. In the live data only \code{wind\_kt} has flags (4\%), all of them large wind changes.
+
+\section{Governance Dashboard}\label{sec:gov}
+
+\subsection{Purpose and Layout}
+
+The governance page answers a question of the data team: can the Gold numbers be trusted right now? It reads the newest \code{governance\_*.parquet}, a tidy table with one row per KPI value: id, dimension, scope, value, unit, target, status and a short detail. The page has three bands, from summary to detail (Figs.~\ref{fig:gov1}--\ref{fig:gov2}).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.93\textwidth]{governance_1_summary_nulls.png}
+\caption{Governance dashboard, top of the page (run 17:40~UTC). Header with team, topic, last update and Gold file; six KPI cards; null rate per field with source and gap filters; KPI values by dimension and status.}
+\label{fig:gov1}
+\end{figure*}
+
+\subsection{Components}
+
+\subsubsection{KPI cards} Six cards: records in the current Silver view (102, from 4 storms or alert events), completeness of required fields (100\%), duplicate rate across batches (3.8\%), schema compliance (100\%), the lowest extraction success of the two sources (100\%) and the count of KPI values by status (5 fail, 1 warn, 58 ok, 64 descriptive). The coloured top border of each card follows the status of its KPI.
+
+\subsubsection{Null rate per field} Horizontal bars per source, sorted so that the most incomplete field is at the top. A dropdown selects the source and two checkboxes hide complete fields and fields that a source never publishes (Section~\ref{sec:design}). With both filters on, the only real gap is \code{storm\_name} in GDACS (50\%).
+
+\subsubsection{Status by dimension} Stacked bars with the number of KPI values per quality dimension (completeness, validity, timeliness, consistency, conformity, volume, uniqueness, efficiency \cite{dama,iso25012}) and status.
+
+\subsubsection{Volume and outliers} Records stored in Bronze per day and source (KPI E3) and the new outlier rate per field (V10), Fig.~\ref{fig:gov2}. After the reset only 28~November has data; IBTrACS dominates because each file brings the whole track of every active storm.
+
+\subsubsection{KPI table} All values with indicator, scope, value, unit, target and status, failing rows first, with native filter and sort (Fig.~\ref{fig:gov3}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{governance_2_volume_outliers.png}
+\caption{Governance dashboard, volume per day and source (E3) and outlier rate per numeric field (V10).}
+\label{fig:gov2}
+\end{figure}
+
+\subsection{What the Page Shows}
+
+The five failures are real and the page makes them easy to read. Timeliness (T3) fails for both sources because the newest observation is from 24~Nov 06:00~UTC, 108~h before the Gold run: XAVIER and AKVAN have no new best-track fixes and no new storm has formed. This is a property of the season, not a pipeline fault, and the page shows both facts side by side: the Gold file is fresh (last update 17:40) while the data in it are old. The hourly-coverage KPI (C2) fails because the stack was started on 28~Nov after the reset and has run for only a few hours, and E1 fails because GDACS returned the same file in two of three runs. K3, the share of storms present in both sources, is a warning at 50\%.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{governance_3_kpi_table.png}
+\caption{KPI table, first page: failures and warnings first; status coloured and written.}
+\label{fig:gov3}
+\end{figure}
+
+\section{Storytelling Dashboard}\label{sec:story}
+
+\subsection{Audience and Story}
+
+The functional user of Workshop~1 is an emergency-management analyst who reads maps and time series and knows the Saffir--Simpson scale, but is not a programmer and works under time pressure \cite{ws1rep}. The page is a briefing for that person. It reads the newest \code{storytelling\_*.parquet} and is organized as five numbered questions, from the situation to the detail. A dropdown selects the storm; active storms come first.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.93\textwidth]{storytelling_1_status_narrative.png}
+\caption{Storytelling dashboard, header, storm selector and section~1 for XAVIER (South Pacific).}
+\label{fig:st1}
+\end{figure*}
+
+\subsection{Components}
+
+\subsubsection{What is the storm doing now?} Six cards (Fig.~\ref{fig:st1}): XAVIER has 25~kt now (tropical depression), had 128~kt at its peak (stronger than 95\% of the basin's storms since 1980), moves northwest at 7~kt, has a green GDACS alert and is no longer current in GDACS. Its last best-track position is 11.5\textdegree S 170.9\textdegree W on 24~Nov at 06:00~UTC.
+
+\subsubsection{In one paragraph} The narrative computed in Gold, in plain language, ending with the sentence that analogs are not a forecast.
+
+\subsubsection{Has a storm like this happened before?} A map with the current track in black, a star at the last fix, and the five analog tracks with a dot at their matching point; next to it, the similarity scores (Fig.~\ref{fig:st2}). The best analog is RON (1998) with 41/100, a moderate similarity; ZAZU (2021), SUSAN (1998) and MICK (1993) score 28 and EVAN (1997) 24. Clicking a bar highlights that storm on the map and on the wind chart.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.93\textwidth]{storytelling_2_map_similarity.png}
+\caption{Section~3: tracks of XAVIER and its five analogs (hover shows time and wind of each point) and their Storm Analog Similarity, darker blue meaning more similar.}
+\label{fig:st2}
+\end{figure*}
+
+\subsubsection{What did those storms do next?} The wind of XAVIER for the last 96~h and the wind of each analog, aligned at their matching point (0~h); the shaded 0--72~h area is labelled ``what the past storms did next (not a forecast)''. A second chart gives the change of each analog 48~h after the match (Fig.~\ref{fig:st3}). All five strengthened: RON by 90~kt, MICK by 15, ZAZU and EVAN by 10, SUSAN by 5. None reached land within 72~h.
+
+\subsubsection{Context} Three smaller charts: the GDACS alert level of the storms in the feed (two storms, both green), the peak wind reported by IBTrACS \cite{ibtracs} and GDACS \cite{gdacs}, and observations per day for each storm. The source comparison shows a reversal of Workshop~3: GDACS was then 78~h ahead of IBTrACS for XAVIER, and now its last update is 30~h older than the last IBTrACS fix, because GDACS closed the event while the best track was still being extended.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.93\textwidth]{storytelling_3_outcomes_context.png}
+\caption{Sections~4 and~5: wind of XAVIER and its analogs aligned at the matching point, wind change of each analog after 48~h, alert-level donut, peak wind by source and observations per day.}
+\label{fig:st3}
+\end{figure*}
+
+\subsection{Mapping to the Guide and User Stories}
+
+Table~\ref{tab:mapping} links each component of the guide to its counterpart and to the user stories of Workshop~1.
+
+\begin{table}[t]
+\caption{Guide Components, Their Counterpart and User Stories}\label{tab:mapping}
+\centering\footnotesize
+\begin{tabularx}{\columnwidth}{@{}L{2.1cm} Y c@{}}
+\toprule
+Guide & TC-Analog Monitor & US\\
+\midrule
+Sentiment donut & GDACS alert-level donut & 01\\
+Trend line & current wind vs analog wind, aligned at 0~h & 05\\
+Top keywords & five most similar past storms (SAS) & 03\\
+Source comparison & peak wind IBTrACS vs GDACS & 04\\
+Volume activity & observations per day and storm & 02\\
+Narrative card & Gold narrative & all\\
+(added) & map of tracks; wind change after 48~h & 03, 05\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Design Decisions}\label{sec:design}
+
+\subsubsection{Two apps, one module} The guide requires two separate Plotly Dash applications \cite{dash}. They share only \code{dashboard/common.py}: the header, the palette, the card and figure styles and the function that finds the newest Gold file. Each app has its own process, port and Docker service, so a failure in one does not stop the other.
+
+\subsubsection{Reading Gold only} Both apps call \code{pd.read\_parquet} on the newest file of their kind and never open Bronze, Silver or the Airflow database. The file name and its \code{computed\_at\_utc} are printed in the header. Pages reload the file every 5~min and with a Refresh button. In a fresh clone the Gold folder is empty, so the apps fall back to the committed sample and show a yellow banner.
+
+\subsubsection{Colour} We used the Okabe--Ito palette \cite{okabe}, which stays distinguishable for the common forms of colour blindness. Status uses green, orange, vermillion and grey; grey marks descriptive KPIs, which have no threshold and must not look like a pass. The similarity bands use one blue hue from dark to light, so their order is clear without a legend. Colour is never the only cue: the status is written in the table and the band next to each bar.
+
+\subsubsection{Chart standards} Every chart has a title, axis titles, a legend when there is more than one series and a source note \cite{tufte} that names the Gold section or KPI and the run. Empty charts state why they are empty. Cards and charts sit in a Bootstrap grid \cite{dbc}, so nothing is wider than the screen at 1920$\times$1080.
+
+\subsubsection{Structural nulls} GDACS never publishes \code{track\_type}, current wind or motion, and IBTrACS never publishes alert fields. Those 14 source/field pairs are always 100\% null and, in the first version, filled the null-rate chart with full bars that hid the real gaps. They are now hidden by default and counted in the note below the chart.
+
+\subsubsection{Not a forecast} The analog method describes resemblance \cite{lorenz}. The page says so in the narrative, on the shaded area of the wind chart and in the footer, and avoids words such as ``expected'' or ``will''. Units and terms are those the user knows: knots, Saffir--Simpson categories and compass headings; ``similarity score'' replaces ``SAS'', and no internal identifiers are shown.
+
+\section{Reproducibility}\label{sec:repro}
+
+The README gives one command per dashboard:
+
+\begin{lstlisting}
+docker compose up -d --build dashboard-governance
+docker compose up -d --build dashboard-storytelling
+\end{lstlisting}
+
+\noindent The dashboard image is \code{python:3.12-slim} with Dash, Dash Bootstrap Components, Plotly, pandas and PyArrow; it builds in about 80~s and does not need the 2~GB Airflow image. Without Docker, \code{pip install -r dashboard/requirements.txt} and \code{python dashboard/governance\_app.py} start the same app. We cloned branch \code{workshop-4} into an empty folder and started the storytelling service with the command above; the page opened on the committed sample with its banner. The full pipeline starts as in Workshop~3, and the DAGs are visible at \code{localhost:8080} (Fig.~\ref{fig:airflow}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{airflow_dags.png}
+\caption{Airflow on 28~Nov: the three DAGs active. The two red runs of \code{gold\_processing} are the out-of-memory runs of 21~Nov fixed in Workshop~3; no run failed after the reset.}
+\label{fig:airflow}
+\end{figure}
+
+The file \code{tests/test\_dashboards.py} builds both layouts from the newest committed sample, calls every callback for every storm and filter, and checks the title and source note of every chart with data. It runs in the dashboard image and passed (4 tests). In the Airflow container, the pipeline suite, including the new reset and verification tests, gives 47 passed and 1 skipped.
+
+\section{Challenges}\label{sec:challenges}
+
+\subsubsection{The reset and the delivered samples} The first version of the reset tool would have moved the Bronze, Silver and Gold samples that the Workshop~2 and~3 reports point to. The samples were moved to \code{workshop\_N/samples/} (byte-identical, recorded by Git as renames) and the live lake folders were ignored by Git, which also ended the constant list of untracked files in \code{git status}.
+
+\subsubsection{A map that showed the whole world} XAVIER's track and its analogs lie on both sides of the 180\textdegree{} meridian. Plotly's automatic fit chose the full range of longitudes, and the map showed the world with the storm as a dot. The view is now computed from the track points with longitudes unwrapped around the newest fix, so it works in every basin. A second problem appeared during testing: the map zoomed with the mouse wheel and caught the page scroll; wheel zoom is now off for the map only.
+
+\subsubsection{Collapsed charts} With the \code{responsive} option, Plotly sized each chart to its container. Bootstrap columns have no fixed height, so the charts collapsed to a few pixels and overlapped. Each figure now sets its own height.
+
+\subsubsection{Dash in the Airflow image} Installing Dash in the Airflow image would have meant rebuilding an image with Java and PySpark and solving Dash's Flask version against the Airflow constraints. A separate small image avoided both.
+
+\subsubsection{Old data in a fresh file} During the week no new best-track fix arrived after 24~Nov. The pipeline kept running and the Gold file is always recent, so a reader could take the date of the file for the date of the data. Both are on the page: ``Data last updated'' in the header and the age of the newest observation in the timeliness KPI.
+
+\section{Conclusion}
+
+The project now runs from the sources to the screen. The clean-state run and the cross-layer check show that the four workshops fit together without manual fixes, and the two dashboards give each reader what they need: the data team sees which KPIs fail and why, and the analyst sees, for each current storm, which past storms looked like it and what they did next. The limits are the ones found along the way: the system depends on a laptop that must stay on, and the analog method describes resemblance and does not forecast. A natural next step is to host the stack on a server and to add the NHC advisories planned in Workshop~1 as a third source.
+
+\balance
+\begin{thebibliography}{20}
+\footnotesize
+\setlength{\itemsep}{1pt}
+\bibitem{ws4} C.~A. Sierra, ``Workshop No.~4: Interactive dashboards with Plotly Dash,'' Data Analysis Programming, Universidad Distrital Francisco José de Caldas, Bogotá, Colombia, 2026.
+\bibitem{ws1rep} O.~Peña, R.~López, and B.~Ramírez, ``TC-Analog Monitor: Hazard definition, source validation and data contract,'' Workshop~1 report, Universidad Distrital Francisco José de Caldas, Nov. 2026.
+\bibitem{ws3rep} O.~Peña, R.~López, and B.~Ramírez, ``TC-Analog Monitor: Silver-to-Gold pipeline, governance KPIs and storytelling with historical analogs,'' Workshop~3 report, Universidad Distrital Francisco José de Caldas, Nov. 2026.
+\bibitem{dash} Plotly Technologies Inc., ``Dash Python user guide.'' [Online]. Available: \url{https://dash.plotly.com/}
+\bibitem{dbc} Faculty AI, ``Dash Bootstrap Components documentation.'' [Online]. Available: \url{https://dash-bootstrap-components.opensource.faculty.ai/}
+\bibitem{okabe} M.~Okabe and K.~Ito, ``Color universal design (CUD): How to make figures and presentations that are friendly to colorblind people,'' J*Fly, 2008. [Online]. Available: \url{https://jfly.uni-koeln.de/color/}
+\bibitem{dama} DAMA International, \emph{DAMA-DMBOK: Data Management Body of Knowledge}, 2nd~ed. Basking Ridge, NJ, USA: Technics Publications, 2017.
+\bibitem{iso25012} \emph{Software Engineering \textemdash{} Software Product Quality Requirements and Evaluation (SQuaRE) \textemdash{} Data Quality Model}, ISO/IEC 25012:2008.
+\bibitem{tufte} E.~R. Tufte, \emph{The Visual Display of Quantitative Information}, 2nd~ed. Cheshire, CT, USA: Graphics Press, 2001.
+\bibitem{ibtracs} J.~Gahtan \emph{et al.}, ``International Best Track Archive for Climate Stewardship (IBTrACS) Project, Version 4.01,'' NOAA NCEI, 2024, doi: 10.25921/82ty-9e16.
+\bibitem{gdacs} Global Disaster Alert and Coordination System, ``GDACS API quick start,'' European Commission Joint Research Centre and UN OCHA, 2025.
+\bibitem{lorenz} E.~N. Lorenz, ``Atmospheric predictability as revealed by naturally occurring analogues,'' \emph{J. Atmos. Sci.}, vol.~26, no.~4, pp.~636--646, 1969.
+\end{thebibliography}
+
+\end{document}
