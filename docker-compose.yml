@@ -48,6 +48,7 @@ x-airflow-common: &airflow-common
     - ./datalake_bronze:/opt/airflow/datalake_bronze
     - ./datalake_silver:/opt/airflow/datalake_silver
     - ./datalake_gold:/opt/airflow/datalake_gold
+    - ./datalake_backup:/opt/airflow/datalake_backup   # Workshop 4: copies kept by tcmon.tools.reset_lake (git-ignored)
     - ./src:/opt/airflow/src
     - ./config:/opt/airflow/config
     - ./tests:/opt/airflow/tests
