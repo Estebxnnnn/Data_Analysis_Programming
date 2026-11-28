@@ -184,6 +184,25 @@ def build(spark, run_ts: str):
                   scope_value=F.col("fence_basis"), basis=F.col("n"),
                   detail="'reference' = 1980-2025 climatology; 'batch' = fence computed inside the batch"))
 
+    # V10 outlier rate per numeric field (Workshop 4: needed by the governance dashboard).
+    # A value counts as an outlier when Silver set it to NULL for being outside physical
+    # bounds (flag <field>_out_of_range) or, for wind and speed, when a statistical flag is on.
+    from ..pipeline.silver import BOUNDS
+    stat_flag = {"wind_kt": ("wind_iqr_outlier", "6-h change outside the climatological 3-IQR fence"),
+                 "storm_speed_kt": ("speed_zscore_outlier", "|z| > 3 against climatology")}
+    for fcol, (lo, hi) in BOUNDS.items():
+        oor = F.col("qc_flags").rlike(f"(^|;){fcol}_out_of_range(;|$)")
+        flagged = oor
+        rule = f"physical bounds [{lo:g}, {hi:g}]"
+        if fcol in stat_flag:
+            flagged = oor | F.coalesce(F.col(stat_flag[fcol][0]), F.lit(False))
+            rule += " or " + stat_flag[fcol][1]
+        agg = cur.agg(F.sum((F.col(fcol).isNotNull() | oor).cast("int")).alias("n"),
+                      F.sum(flagged.cast("int")).alias("o"), F.sum(oor.cast("int")).alias("oor"))
+        k.append(_kpi(agg, "V10", "validity", "Outlier rate per numeric field", "%", pct(F.col("o"), F.col("n")),
+                      scope="field", scope_value=fcol, basis=F.col("n"),
+                      detail=F.concat(F.lit(rule + "; out of bounds: "), F.col("oor").cast("string")), story="US-07"))
+
     # -------------------------------------------------------------- conformity
     conf = fil.agg(F.count(F.lit(1)).alias("n"), F.sum(F.col("schema_ok").cast("int")).alias("ok"),
                    F.sum(F.col("name_ok").cast("int")).alias("named"),

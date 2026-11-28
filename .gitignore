@@ -33,3 +33,19 @@ datalake_bronze/_reference/*
 !datalake_bronze/_reference/.gitkeep
 datalake_silver/_reference/*.parquet
 datalake_gold/_tmp_*/
+
+# Workshop 4: backups of the lake made before a clean-state run, and integration check reports
+datalake_backup/
+datalake_gold/_checks/
+
+# Workshop 4: the datalake_* folders hold live pipeline data only (layout kept with .gitkeep).
+# Sample outputs delivered in each workshop live in workshop_N/samples/.
+datalake_bronze/**
+!datalake_bronze/**/
+!datalake_bronze/**/.gitkeep
+datalake_silver/**
+!datalake_silver/**/
+!datalake_silver/**/.gitkeep
+datalake_gold/**
+!datalake_gold/**/
+!datalake_gold/**/.gitkeep

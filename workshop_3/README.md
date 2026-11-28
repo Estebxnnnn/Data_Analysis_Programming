@@ -12,7 +12,7 @@
 | Updated image | [`airflow/Dockerfile`](../airflow/Dockerfile) (OpenJDK 17 + PySpark), [`docker-compose.yml`](../docker-compose.yml) (Spark settings) |
 | Data-quality notebook (Pandas) | [`notebooks/03_data_quality_findings.ipynb`](../notebooks/03_data_quality_findings.ipynb) |
 | Gold preview notebook | [`notebooks/04_gold_preview.ipynb`](../notebooks/04_gold_preview.ipynb) |
-| Sample Gold files | `datalake_gold/governance_20261121_040036.parquet`, `datalake_gold/storytelling_20261121_040036.parquet` |
+| Sample Gold files | `workshop_3/samples/gold/governance_20261121_040036.parquet`, `workshop_3/samples/gold/storytelling_20261121_040036.parquet`; climatological fences in `workshop_3/samples/reference_stats.json` |
 | Tests | `tests/test_workshop3.py` (offline), `tests/test_gold_spark.py` (PySpark, in the container) |
 | Evidence | `workshop_3/evidence/`: `http/` (GDACS HTTP 400 body), `screenshots/` (Airflow and Docker), `logs/` (Spark memory error, narratives, tests) |
 

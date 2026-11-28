@@ -8,4 +8,5 @@ matplotlib>=3.8
 jupyter>=1.0
 dash>=2.16
 plotly>=5.20
+dash-bootstrap-components>=1.5
 pytest>=8.0

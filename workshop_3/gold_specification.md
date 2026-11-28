@@ -44,6 +44,7 @@ DAMA-DMBOK and ISO/IEC 25012.
 | V7 | validity | provisional fixes | info | US-07 |
 | V8 | validity | spur fixes (excluded from analogs) | info | US-03 |
 | V9 | validity | Silver runs per outlier-fence basis (`reference` / `batch`) | info | F6 |
+| V10 | validity | outlier rate per numeric field: out of physical bounds, plus the statistical flag for wind and speed (added in Workshop 4 for the governance dashboard) | info | F6, US-07 |
 | F1 | conformity | Silver files whose Parquet schema equals the 38-field schema | 100 % | — |
 | F2 | conformity | Silver files following the naming convention | 100 % | — |
 | F3 | conformity | Silver files carrying `tcmon_lineage` metadata | 100 % | — |

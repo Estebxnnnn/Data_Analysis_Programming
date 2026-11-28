@@ -71,6 +71,9 @@ def test_governance_file(lake):
     assert (req["status"] == "ok").all()
     assert {"completeness", "uniqueness", "validity", "conformity", "timeliness", "consistency",
             "efficiency", "volume"} <= set(g.dimension)
+    v10 = g[g.kpi_id == "V10"].set_index("scope_value")          # Workshop 4: per-field outlier rates
+    assert {"wind_kt", "storm_speed_kt", "pressure_hpa"} <= set(v10.index)
+    assert v10["value"].between(0, 100).all()
 
 
 def test_storytelling_file_and_analogs_match_pandas_twin(lake):

@@ -9,8 +9,8 @@
 | Silver processing DAG | `airflow/dags/silver_processing_dag.py` |
 | Supporting modules | `src/tcmon/pipeline/` (bronze, silver, schema, paths), `src/tcmon/sources/`, `src/tcmon/normalization/` |
 | Preprocessing specification | [`preprocessing_spec.md`](preprocessing_spec.md) |
-| Bronze samples (≥ 3 runs) | `datalake_bronze/*.json` |
-| Silver samples (≥ 3 files) | `datalake_silver/*.parquet` |
+| Bronze samples (≥ 3 runs) | `workshop_2/samples/bronze/*.json` (run manifests in `samples/bronze/_claimed/`) |
+| Silver samples (≥ 3 files) | `workshop_2/samples/silver/*.parquet` and `_manifest.jsonl` |
 | Silver exploration notebook | `notebooks/02_silver_exploration.ipynb` |
 | Evidence (screenshots) | `workshop_2/evidence/` |
 
