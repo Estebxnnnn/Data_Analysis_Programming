@@ -48,6 +48,34 @@ OUTCOME_H = (24, 48, 72)
 BANDS = ((70.0, "high"), (40.0, "moderate"), (0.0, "low"))
 
 
+def _load_parameters() -> None:
+    """Final delivery: the SAS parameters are documented in config/indicator.yaml (same defaults as above).
+    A missing file or key keeps the default, so Workshop 3 and 4 results are unchanged."""
+    global CANDIDATE_RADIUS_KM, D0_KM, V0_KT, THETA0_DEG, T0_DAYS, MISSING_TERM, WINDOW_H, N_OFFSETS
+    from pathlib import Path
+    cfg_path = Path(__file__).resolve().parents[3] / "config" / "indicator.yaml"
+    if not cfg_path.exists():
+        return
+    import yaml
+    cfg = (yaml.safe_load(cfg_path.read_text(encoding="utf-8")) or {}).get("sas", {})
+    scales = cfg.get("scales", {})
+    D0_KM = float(scales.get("track_km", D0_KM))
+    V0_KT = float(scales.get("wind_kt", V0_KT))
+    THETA0_DEG = float(scales.get("heading_deg", THETA0_DEG))
+    T0_DAYS = float(scales.get("doy_days", T0_DAYS))
+    if cfg.get("weights"):
+        w = {k: float(v) for k, v in cfg["weights"].items() if k in WEIGHTS}
+        total = sum(w.values()) or 1.0
+        WEIGHTS.update({k: v / total for k, v in w.items()})
+    CANDIDATE_RADIUS_KM = float(cfg.get("candidate_radius_km", CANDIDATE_RADIUS_KM))
+    MISSING_TERM = float(cfg.get("missing_term", MISSING_TERM))
+    WINDOW_H = int(cfg.get("window_h", WINDOW_H))
+    N_OFFSETS = WINDOW_H // STEP_H + 1
+
+
+_load_parameters()
+
+
 def band(sas: float | None) -> str | None:
     if sas is None or (isinstance(sas, float) and math.isnan(sas)):
         return None

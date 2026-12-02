@@ -5,3 +5,5 @@ dash-bootstrap-components>=1.5,<3
 plotly>=5.20,<7
 pandas>=2.1
 pyarrow>=14
+psycopg2-binary>=2.9
+PyYAML>=6

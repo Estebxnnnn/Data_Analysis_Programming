@@ -1,0 +1,34 @@
+$ python ingest.py --mode status          (2 Dec 2026, 13:43 UTC, after the clean historical load)
+
+Row counts
+  table_name        rows
+  ingestion_run     44
+  rejected_record   0
+  tc_alert_episode  1184
+  storms (groups)   5092
+  event             313682
+  event_group       313682
+  tc_track_fix      312498
+
+Sources (watermark, last run, health)
+  source_id           watermark               hours_since_success  last_run_key     last_status   runs_24h  failed_24h  events  rejected_total
+  gdacs_tc_archive    2026-11                 9.2                  20261202_043227  success       1         0           1184    0
+  gdacs_tc_current    window to 20261202      9.1                  20261202_043626  success       6         0           0       0
+  ibtracs_active      Sun, 29 Nov 2026 15:06  9.1                  20261202_043626  not_modified  6         0           0       0
+  ibtracs_since1980   -                       91.1                 20261202_044420  success       3         0           312498  0
+  nhc_current_storms  -                                                                           0         0           0       0
+
+Last runs (idempotency check, newest first)
+  run_key          source_id          mode         status        rows_in  rows_new  rows_changed  rows_rejected
+  20261202_044420  ibtracs_since1980  historical   success       312498   0         0             0   <- 3rd load, after the precedence fix
+  20261202_043626  gdacs_tc_current   incremental  success       0        0         0             0   <- 2nd incremental
+  20261202_043626  ibtracs_active     incremental  not_modified  0        0         0             0
+  20261202_043536  gdacs_tc_current   incremental  success       0        0         0             0   <- 1st incremental (no active storm)
+  20261202_043536  ibtracs_active     incremental  not_modified  0        0         0             0
+  20261202_043336  ibtracs_since1980  historical   success       312498   0         73            0   <- 2nd load: archive vs ACTIVE flip-flop (fixed)
+  20261202_043227  gdacs_tc_archive   historical   success       1372     1184      34            0   <- 143 months 2015-01..2026-11
+  20261202_042519  ibtracs_since1980  historical   success       312498   312498    0             0   <- 1st load (clean database)
+
+Event matching (last evaluation)
+  {"alerts": 1184, "matched": 1111, "coverage_pct": 93.8, "by_rule": {"time_distance_name": 967, "time_distance": 144, "unmatched": 73},
+   "named_in_both": 978, "name_agreement_pct": 98.9, "median_distance_km": 20.6}

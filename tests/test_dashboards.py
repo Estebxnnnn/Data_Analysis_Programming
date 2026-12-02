@@ -41,6 +41,7 @@ def gold_dir(tmp_path_factory):
 def apps(gold_dir):
     mp = pytest.MonkeyPatch()
     mp.setenv("TCMON_GOLD_DIR", str(gold_dir))
+    mp.delenv("TCMON_DB_URL", raising=False)        # these tests read the committed Parquet sample
     sys.path.insert(0, str(DASH_DIR))
     gov = importlib.import_module("governance_app")
     sto = importlib.import_module("storytelling_app")

@@ -11,7 +11,7 @@ pandas and shows:
 * status of the KPI values by quality dimension;
 * the full KPI table with value, target (threshold) and status.
 
-Run:  python dashboard/governance_app.py      ->  http://localhost:8050
+Run:  python dashboard/governance_app.py      ->  http://localhost:8051 (technical data-quality dashboard)
 The page reloads the newest Gold file every 5 minutes and with the Refresh button.
 """
 from __future__ import annotations
@@ -27,7 +27,7 @@ from dash import Dash, Input, Output, dash_table, dcc, html
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common as c  # noqa: E402
 
-PORT = 8050
+PORT = 8051
 REFRESH_MS = 5 * 60 * 1000
 SOURCE = "Gold governance file (TC-Analog Monitor pipeline)"
 
@@ -263,7 +263,7 @@ def refresh(_clicks=None, _ticks=None):
     gov, run = gold.df, gold.run_ts
     cards = [dbc.Col(x, xs=6, lg=2) for x in summary_cards(gov)]
     return (cards, fig_status(gov, run), fig_volume(gov, run), fig_outliers(gov, run), kpi_table_data(gov),
-            gold.updated, gold.path.name if gold.path else "no Gold file found")
+            gold.updated, gold.source_label)
 
 
 @app.callback(Output("fig-nulls", "figure"),

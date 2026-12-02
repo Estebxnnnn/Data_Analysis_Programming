@@ -30,7 +30,7 @@ made in Workshop 3 (see `workshop_3/data_quality_findings.md`) are not repeated 
 | Silver | 16:01 | 1 Parquet file, 38-field schema, picked up by the FileSensor |
 | Gold | 16:04:18 | `governance_20261128_160418.parquet` (128 KPI values, 36 KPI ids), `storytelling_20261128_160418.parquet` (10 sections, 4 storms) |
 | Verification | 16:36:13 | 22 checks, all PASS (`evidence/integration_20261128_163613.md`, `evidence/screenshots/integration_check.png`) |
-| Dashboards | 17:15 | both apps on the live Gold files; `tests/test_dashboards.py`: 4 passed |
+| Dashboards | after the Gold run | both apps on the live Gold files; `tests/test_dashboards.py`: 4 passed |
 
 The two red runs of `gold_processing` in the Airflow list are the Workshop 3 out-of-memory runs of 21 Nov (fixed in
 Workshop 3); no run failed after the reset.

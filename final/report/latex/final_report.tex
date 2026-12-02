@@ -1,0 +1,424 @@
+% =====================================================================
+%  TC-Analog Monitor - Final Project Report (IEEE conference layout)
+%  Team 4 - Tropical Cyclone Monitoring
+%  Data Analysis Programming 2026-II, Universidad Distrital FJC
+%  Build: pdflatex final_report.tex (run twice)
+% =====================================================================
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+% ---------- page geometry (IEEE conference, US letter) --------------
+\usepackage[letterpaper,top=0.75in,bottom=1in,left=0.625in,right=0.625in,columnsep=0.25in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}            % Times text and math
+\usepackage[scaled=0.86]{helvet}
+\usepackage{courier}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{array,booktabs,tabularx,multirow,makecell}
+\usepackage{stfloats}            % bottom-placed double-column floats
+\usepackage{balance}
+\usepackage[hyphens]{url}
+\makeatletter\g@addto@macro\UrlBreaks{\do\_\do\&\do\=\do\?\do\.}\makeatother
+\usepackage[colorlinks=false,pdfborder={0 0 0},pdftitle={TC-Analog Monitor: Final Report},pdfauthor={O. Pena, R. Lopez, B. Ramirez}]{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage[font=footnotesize,labelsep=period]{caption}
+\usepackage{enumitem}
+
+% ---------- editable values ----------------------------------------
+\newcommand{\repourl}{\url{https://github.com/Estebxnnnn/Data_Analysis_Programming}}
+
+% ---------- IEEE-like headings --------------------------------------
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\Alph{subsection}}
+\renewcommand{\thesubsubsection}{\arabic{subsubsection})}
+\titleformat{\section}{\centering\normalsize\scshape}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{10pt plus 2pt minus 2pt}{5pt plus 1pt}
+\titleformat{\subsection}{\normalsize\itshape}{\thesubsection.}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{7pt plus 2pt minus 1pt}{3pt plus 1pt}
+\titleformat{\subsubsection}[runin]{\normalsize\itshape}{\thesubsubsection}{0.4em}{}[:]
+\titlespacing*{\subsubsection}{\parindent}{3pt}{0.5em}
+
+% ---------- captions: "Fig. 1." below, "TABLE I" above ---------------
+\renewcommand{\figurename}{Fig.}
+\renewcommand{\thetable}{\Roman{table}}
+\DeclareCaptionFormat{ieeetable}{\centering\textsc{#1}\\\textsc{#3}\par}
+\DeclareCaptionLabelSeparator{ieeenone}{}
+\captionsetup[table]{format=ieeetable,labelsep=ieeenone,skip=3pt,font=footnotesize,name=TABLE}
+\captionsetup[figure]{skip=4pt,justification=justified,singlelinecheck=true}
+
+% ---------- misc ----------------------------------------------------
+\setlength{\parindent}{1em}
+\setlist{nosep,leftmargin=1.4em}
+\newcommand{\code}[1]{\texttt{\footnotesize #1}}
+\renewcommand{\arraystretch}{1.12}
+\setlength{\tabcolsep}{3.5pt}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\lstset{basicstyle=\ttfamily\scriptsize,breaklines=true,breakatwhitespace=false,
+        columns=fullflexible,keepspaces=true,frame=tb,framerule=0.4pt,
+        xleftmargin=2pt,xrightmargin=2pt,aboveskip=4pt,belowskip=4pt,
+        literate={°}{{$^\circ$}}1}
+\pagestyle{empty}
+\renewcommand{\lstlistingname}{Listing}
+\captionsetup[lstlisting]{font=footnotesize,labelsep=period,justification=centering,singlelinecheck=false,skip=2pt}
+\urlstyle{same}
+
+\newcommand{\tbd}[1]{\textbf{\textcolor{red}{[#1]}}}
+\begin{document}
+\twocolumn[{%
+\begin{center}
+{\fontsize{22}{26}\selectfont TC-Analog Monitor: A Multi-Source System that Compares\\[2pt] the Current Tropical Cyclone with Similar Historical Storms\par}
+\vspace{6pt}
+{\small Data Analysis Programming, Semester 2026-II \textendash{} Final Project Report\par}
+\vspace{10pt}
+\begin{tabular}{@{}c@{\hspace{3.2em}}c@{\hspace{3.2em}}c@{}}
+\textit{Omar Peña} & \textit{Rosa López} & \textit{Brayan Ramírez}\\
+\footnotesize Student ID 20222020108 & \footnotesize Student ID 20222020134 & \footnotesize Student ID 20222020139
+\end{tabular}\\[4pt]
+{\footnotesize Computer Engineering Program, School of Engineering, Universidad Distrital Francisco José de Caldas, Bogotá, Colombia\\
+Team 4 \textendash{} Instructor: Eng. Carlos Andrés Sierra, M.Sc. \textendash{} December 2, 2026 \textendash{} Repository: \repourl{} (tag \code{v1.0-final})\par}
+\vspace{12pt}
+\end{center}
+}]
+
+\noindent{\bfseries\itshape Abstract}\textbf{\textemdash TC-Analog Monitor ingests tropical-cyclone data from two providers in two formats, keeps every file as received, cleans and deduplicates it, stores it in a canonical PostgreSQL model and shows an emergency-management analyst how the storm in progress compares with similar storms since 1980. The historical load brings the IBTrACS best-track archive (312,498 fixes of 5,019 storms, 1980--2026) and the GDACS alert archive (1,184 alert episodes, 2015--2026); hourly incremental runs add only what is new or changed, and running any load twice adds no rows. A matching rule based on time, distance and name links 93.8\% of the GDACS alerts to an IBTrACS storm, with 98.9\% agreement with the names where both sources name the storm. The hazard indicator, the Storm Analog Similarity (SAS), ranks historical storms by track, intensity, heading and season; a sensitivity analysis shows that the best analog stays the same in 26 of 28 alternative settings of its weights and scales. The report covers the whole life cycle across four workshops, the data-quality problems found in real data and how they were solved, and the limits of an indicator that describes resemblance and does not forecast.}
+
+\vspace{4pt}
+\noindent{\bfseries\itshape Index Terms}\textbf{\textemdash data engineering, tropical cyclones, IBTrACS, GDACS, Apache Airflow, PostgreSQL, PySpark, analog method, Plotly Dash.}
+
+\section{Executive Summary}
+
+When a tropical cyclone forms, an emergency analyst asks two questions: what is the storm doing now, and has anything like it happened before in this basin. The data to answer them are public but scattered: the best-track archive IBTrACS \cite{knapp2010,ibtracs} has every storm since 1980 but is updated a few times a week, while the Global Disaster Alert and Coordination System (GDACS) \cite{gdacs} publishes alerts within hours but reports a different wind measure and names storms its own way. TC-Analog Monitor joins both sources in one model and compares each current storm with its five most similar past storms.
+
+The system was built in four workshops and integrated for this delivery:
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
+\item \textbf{Workshop 1} defined the hazard, the functional user, the four sources, the canonical model and the indicator \cite{ws1};
+\item \textbf{Workshop 2} built the Docker Compose stack with Apache Airflow, the hourly Bronze ingestion and the Silver cleaning of the data lake \cite{ws2};
+\item \textbf{Workshop 3} fixed nine data-quality problems found in five days of real data and added the PySpark Gold layer with governance KPIs and the analog search \cite{ws3};
+\item \textbf{Workshop 4} ran the chain from an empty lake and built two Dash dashboards \cite{ws4};
+\item \textbf{the final delivery} loads the canonical model into PostgreSQL, completes the command-line contract (\code{historical}, \code{incremental}, \code{status}), adds the cross-source matching and a data-health panel, parameterizes the indicator and tests its sensitivity.
+\end{itemize}
+
+\noindent Main results: 313,682 events of 5,019 storms in the database; repeated historical and incremental runs add no rows; 93.8\% of the GDACS alerts are matched to an IBTrACS storm; for XAVIER (South Pacific, November 2026) the closest analog is RON (1998) with SAS 41/100, and all five analogs strengthened in the 48~h after their matching point. The dashboard runs at \code{localhost:8050} with one command from a fresh clone.
+
+\section{Hazard and Functional User}
+
+\subsection{Hazard}
+A tropical cyclone is a warm-core low-pressure system over tropical waters with organized convection and a closed circulation. Its severity is measured by the maximum sustained wind, in knots (kt), and secondarily by the minimum central pressure (hPa). Agencies average the wind over different periods: the US agencies use 1~min, most others 10~min, so the two cannot be compared directly \cite{knapp2010}. The Saffir--Simpson scale (Category 1 from 64~kt to Category 5 from 137~kt) applies to 1-min winds only. The scope is global, all seven IBTrACS basins, with 1980--present as the historical baseline. The system does not forecast track or intensity and does not model damage, surge or rainfall.
+
+\subsection{Functional User and User Stories}
+The user is an emergency-management analyst in a national risk office or a humanitarian team: reads maps and time series every day, knows the Saffir--Simpson scale and alert levels, is not a programmer and works under time pressure. Ten user stories were written in Workshop 1 \cite{ws1}; the ones the final system answers are listed in Table~\ref{tab:us}.
+
+\begin{table}[t]
+\caption{User Stories Answered by the Final System}\label{tab:us}
+\centering\footnotesize
+\begin{tabularx}{\columnwidth}{@{}l Y L{2.0cm}@{}}
+\toprule
+ID & As an analyst, I want to\ldots & Where\\
+\midrule
+US01 & see every active storm with position, intensity and category & dashboard §1, §6\\
+US02 & see what is new since my last visit & §1 card, §5, §6\\
+US03 & get the five most similar historical storms with their score & §3\\
+US04 & see the last update and record count per source & §5, §6 health table\\
+US05 & overlay current and analog tracks and intensity curves & §3, §4\\
+US06 & see the current motion & §1\\
+US07 & know whether the data can be trusted & §6, :8051\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Sources and Licenses}
+
+Four sources were validated with real requests in Workshop 1 and are used by the final system (Table~\ref{tab:sources}); their URLs, formats, watermarks, licenses and attributions are versioned in \code{config/sources.yaml}. A fifth source, the NHC \code{CurrentStorms.json} feed, is documented as optional: it covers only two basins and was not needed for the indicator.
+
+\begin{table}[t]
+\caption{Data Sources}\label{tab:sources}
+\centering\footnotesize
+\begin{tabularx}{\columnwidth}{@{}L{1.85cm} c c Y@{}}
+\toprule
+Source & Role & Format & Watermark / license\\
+\midrule
+IBTrACS v04r01 since1980 \cite{ibtracs} & historical & CSV, 145~MB & ETag + Last-Modified; NOAA public data\\
+GDACS archive 2015-- \cite{gdacs} & historical & GeoJSON API & last completed month; GDACS terms\\
+IBTrACS ACTIVE & incremental & CSV & conditional GET (HTTP 304) + SHA-256\\
+GDACS last 7 days & incremental & GeoJSON API & 7-day window, \code{datemodified}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Licenses and attribution: IBTrACS is NOAA public data and must be cited as Knapp et al.~\cite{knapp2010} and Gahtan et al.~\cite{ibtracs}; GDACS data are free to use with attribution to GDACS, a cooperation framework of the United Nations and the European Commission \cite{gdacs}. Neither source needs a key; the HTTP client sends a descriptive User-Agent, waits at least 1~s between requests and caches every download.
+
+\section{Architecture}
+
+Fig.~\ref{fig:arch} shows the final architecture. Everything runs locally with Docker Compose: PostgreSQL 16 \cite{postgres} (the Airflow metadata database and, since this delivery, the canonical database \code{tcmon}), Apache Airflow 2.10.5 with the LocalExecutor \cite{airflow}, the ingestion application (\code{ingest.py} and the \code{tcmon} package) and two Plotly Dash apps \cite{dash}. The raw landing zone keeps every file exactly as received, named \code{<source>\_YYYYMMDD\_HHMMSS.json}, so any step can be re-run from it.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.9\textwidth]{arch_final.png}
+\caption{Final architecture. Historical loads go through \code{ingest.py}; incremental data arrive every hour through the Bronze DAG (or \code{ingest.py --mode incremental}), are cleaned in Silver and loaded into PostgreSQL by \code{warehouse\_load}. The dashboards read database views.}
+\label{fig:arch}
+\end{figure*}
+
+Four DAGs run on the schedule (Fig.~\ref{fig:airflow}): \code{bronze\_ingestion} (hourly, minute 0), \code{silver\_processing} (every 15~min, started by a FileSensor on the Bronze run manifest), \code{gold\_processing} (hourly, minute 40, PySpark \code{local[2]} \cite{spark}) and \code{warehouse\_load} (every 15~min). The whole stack fits in the 3.3~GB of memory that Docker has on the team's laptop.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{airflow_4dags.png}
+\caption{The four DAGs in Airflow on 2 December 2026. The two red runs of \code{gold\_processing} are the out-of-memory runs of 21 November, fixed in Workshop~3.}
+\label{fig:airflow}
+\end{figure}
+
+\subsection{How the System Evolved}
+The architecture changed twice, and Table~\ref{tab:evolution} records why. The course reference architecture places a relational database in the centre; the guides of Workshops 2--4 asked instead for a medallion data lake with Parquet files read by PySpark and by the dashboards. We followed each guide, so the lake was built first. For the final delivery the canonical model designed in Workshop 1 was implemented in PostgreSQL on top of the lake: Silver remains the cleaning step and the database becomes the integrated, queryable model the dashboard reads. Nothing built earlier was discarded.
+
+\begin{table}[t]
+\caption{Evolution of the Data Model and Pipeline}\label{tab:evolution}
+\centering\footnotesize
+\begin{tabularx}{\columnwidth}{@{}l Y@{}}
+\toprule
+Stage & Change and reason\\
+\midrule
+W1 & Canonical event model, two domain tables, ER draft and SQL draft; samples from four sources\\
+W2 & Data lake: Bronze raw JSON per run, Silver Parquet with a 38-field schema, cross-batch hash deduplication (guide requirement)\\
+W3 & Conditional GET (11 of 13 IBTrACS files were identical), climatological outlier fences, no empty files, PySpark Gold with 36 KPIs and the analog search\\
+W4 & Clean-state run tool, cross-layer checks (22 PASS), KPI V10, two dashboards reading Gold Parquet\\
+Final & PostgreSQL model (\code{event}, domain tables, \code{event\_group}, \code{ingestion\_run}, \code{ingestion\_state}, \code{rejected\_record}); provider-level event keys; matching; views for the dashboard; \code{--mode status}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Data Model}
+
+Fig.~\ref{fig:er} shows the canonical model; \code{docs/data\_dictionary.md} lists every column with its unit and source field, and \code{sql/002\_canonical\_schema.sql} creates it (every statement is idempotent). One row of \code{event} is one source record: an IBTrACS track fix or a GDACS alert episode, with time in UTC, position in WGS84 with longitudes in $[-180,180)$, severity in knots and the kind of severity, because the two sources measure different things (\code{current\_wind\_1min}, \code{current\_wind\_10min}, \code{peak\_wind\_so\_far}). \code{raw\_reference} points to the raw file the record came from and \code{content\_hash} is the SHA-256 of its business fields.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{er_final.png}
+\caption{Canonical data model in PostgreSQL (database \code{tcmon}).}
+\label{fig:er}
+\end{figure}
+
+The domain tables hold what only one source has: \code{tc\_track\_fix} (SID, basin, wind and its averaging period, pressure, category, track type, spur flag, motion, distance to land) and \code{tc\_alert\_episode} (GDACS event and episode, alert level and score, peak wind, \code{iscurrent}). \code{event\_group} assigns every record to a real-world storm (Section~\ref{sec:matching}). Four views serve the dashboard: \code{v\_latest\_storytelling}, \code{v\_latest\_governance}, \code{v\_data\_health} and \code{v\_recent\_events}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{pgadmin_event.png}
+\caption{The twelve tables of the database \code{tcmon} and the first rows of \code{event}, seen in pgAdmin (localhost:5433).}
+\label{fig:pgadmin}
+\end{figure}
+
+The key decision is the event identifier. In Silver, the identifier included the source, so the same IBTrACS fix arriving from the archive and from the ACTIVE file got two identifiers. In the database the key is provider-level: \code{IB:<SID>:<time>} and \code{GD:<eventid>:<episode>}. The archive and the live feed therefore update the same row instead of creating two.
+
+\section{Historical and Incremental Design}
+
+\subsection{Command-Line Contract}
+\code{ingest.py} exposes the three modes of the course contract:
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
+\item \code{--mode historical [--start --end]} downloads the IBTrACS since-1980 file with a conditional GET, builds the reference Parquet used by the analog search and loads the fixes in the date range; then it downloads the GDACS archive one month at a time, from 2015 or from the month after the watermark, keeps every page unmodified and loads it;
+\item \code{--mode incremental} runs one Bronze extraction (GDACS last 7 days, IBTrACS ACTIVE), the Silver cleaning of that batch and the database load, and prints \code{rows\_new} and \code{rows\_changed};
+\item \code{--mode status} prints the watermarks, the last runs, the row counts, the data-health view and the last matching evaluation.
+\end{itemize}
+
+\subsection{Watermarks}
+Each source has its own watermark (Table~\ref{tab:sources}). IBTrACS has no record-level timestamp that changes when NOAA revises a track, so the whole file is the unit: the stored ETag and Last-Modified are sent back, NCEI answers HTTP 304 when nothing changed, and a SHA-256 of the body catches a 200 with the same content. In Workshop 3 this cut the stored IBTrACS files from 13 to 2 in a day \cite{ws3}. GDACS has no conditional requests, so the incremental extraction asks for a sliding 7-day window and change detection happens in Silver, by record hash. The GDACS archive uses the last completed month. A watermark advances only after the data it covers are written, so a failed run is repeated from the same point.
+
+\subsection{Idempotency and Duplicates}
+Duplicates are handled at four levels:
+\begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
+\item \emph{within a batch}, Silver drops repeated identifiers (for example GDACS episodes repeated by overlapping monthly windows);
+\item \emph{across runs}, Silver compares record hashes with all earlier batches and writes only new or revised records;
+\item \emph{in the database}, events are upserted by the provider-level key and rewritten only when the content hash differs (\code{ON CONFLICT ... WHERE content\_hash IS DISTINCT FROM}); the insert returns whether each row was new or changed, which fills \code{rows\_new} and \code{rows\_changed};
+\item \emph{for files and runs}, \code{loaded\_file} lists every file already loaded, runs are unique by source, mode and run key, and rejected records are unique by payload hash.
+\end{enumerate}
+Table~\ref{tab:idem} shows the check run on 2 December 2026. The second historical load first reported 73 changed fixes: the running storms XAVIER and AKVAN exist both in the archive copy and in the newer ACTIVE file, and each load overwrote the other. The live copy now takes precedence over the archive for the same fix, and the repeated load reports 0 new and 0 changed. Both incremental runs found nothing new because no tropical cyclone was active that night (GDACS returned 0 records and IBTrACS answered HTTP 304); the database load of the same night shows change detection at work: the 102 ACTIVE records of XAVIER and AKVAN updated 73 archive fixes whose provisional values had been revised, without adding a row.
+
+\begin{table}[t]
+\caption{Idempotency Check}\label{tab:idem}
+\centering\footnotesize
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Execution & rows\_in & rows\_new & rows\_changed\\
+\midrule
+historical, IBTrACS (1st) & 312,498 & 312,498 & 0\\
+historical, IBTrACS (2nd) & 312,498 & 0 & 0\\
+historical, GDACS archive (1st) & 1,372 & 1,184 & 34$^{a}$\\
+historical, GDACS archive (2nd) & 0 & 0 & 0\\
+incremental (1st) & 0 & 0 & 0\\
+incremental (2nd) & 0 & 0 & 0\\
+\bottomrule
+\multicolumn{4}{@{}l}{\scriptsize $^{a}$ episodes repeated by consecutive monthly windows, newer version kept.}
+\end{tabular}
+\end{table}
+
+\subsection{Robustness}
+The HTTP client retries with exponential backoff (4, 8, 16~s) and timeouts; error bodies go to \code{\_errors/} and every attempt is logged. Bronze writes files atomically and the run manifest last, so Silver never reads a half-written batch. If one source fails, the other still reaches Silver and the run is marked failed. Every execution is an \code{ingestion\_run} row with status, counts and the HTTP details. The repository has 52 automated test functions (pytest) with recorded fixtures instead of live calls, covering normalization, validation, deduplication, matching, watermarks, the database upsert and both dashboards.
+
+\section{Data-Quality Report}\label{sec:dq}
+
+The data were never clean. Table~\ref{tab:dq} lists the problems found in real records across the project and how each was solved; the full evidence is in the workshop reports \cite{ws1,ws3,ws4}.
+
+\begin{table*}[t]
+\caption{Data-Quality Problems Found in Real Data and Their Solution}\label{tab:dq}
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{@{}c L{4.2cm} Y L{4.6cm}@{}}
+\toprule
+When & Problem & Evidence & Solution\\
+\midrule
+W1 & Units row on line 2, blanks as one space & 191,391 blank \code{WMO\_WIND} in the archive & drop units row, blank to NULL\\
+W1 & Two wind averaging periods & 12,690 fixes with only a 10-min wind & keep the period; category only from 1-min winds\\
+W1 & Spur tracks & 1,169 spur fixes & excluded from analogs and matching\\
+W1 & Longitudes above 180° & 7,639 fixes & normalized to $[-180,180)$\\
+W1 & GDACS times without zone, severity in km/h and = peak wind & 106 of 106 events & UTC verified against IBTrACS; km/h $\div$ 1.852; stored as \code{peak\_wind\_so\_far}\\
+W1 & Placeholder names; GDACS names differently & 38,257 \code{UNNAMED} fixes; ``Tropical Cyclone XAVIER-26'' & name normalization; matching by time and distance\\
+W3 & GDACS HTTP 400 timeouts & 5 failed hourly runs & retries with backoff, error bodies kept\\
+W3 & IBTrACS stored although unchanged & 11 of 13 files identical & conditional GET + SHA-256\\
+W3 & Empty Silver files & 7 of 12 runs & no file when nothing is new\\
+W3 & Batch outlier fences flagged a real typhoon peak & CEMPAKA 74--93~kt flagged & fences from the 1980--2025 climatology, on 6-h wind change\\
+W4 & Structural nulls hid real gaps & 14 source/field pairs always empty & null rate per source; structural pairs hidden\\
+Final & Same fix from archive and live feed & two Silver ids for one fix & provider-level key in the database\\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+Records without a valid time, position or identifier are quarantined in \code{rejected\_record} with the reason and the original payload (none in the final run: every record of the 2015--2026 archive and of the live batches had a valid time, position and identifier). Records with impossible values are kept with the value set to NULL and a flag in \code{qc\_flags}; statistical outliers are flagged and kept, because a rapid intensification is exactly what the analyst needs to see. The governance KPIs, organized by the quality dimensions of DAMA-DMBOK \cite{dama}, measure all this every hour: completeness of required fields 100\%, schema compliance 100\%, cross-batch duplicate rate 3.8\% on 28~November \cite{ws4}.
+
+\section{Event Identification and Source Integration}\label{sec:matching}
+
+IBTrACS fixes belong to their storm identifier (SID). The question is which IBTrACS storm a GDACS alert describes. Names are not reliable: GDACS often publishes a storm before it is named, writes ``Tropical Cyclone XAVIER-26'', and 9.5\% of the names were missing in Workshop 3. The rule (\code{tcmon/warehouse/matching.py}, parameters in \code{config/matching.yaml}) is:
+\begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
+\item candidates are IBTrACS fixes within $\pm$6~h of the alert (fixes are 3-hourly);
+\item for each candidate storm, its fix closest in time must lie within 300~km of the alert (great-circle distance);
+\item score $=$ distance$/300$ $+$ $|\Delta t|/6$ $-$ 0.5 if the normalized names agree; the lowest score wins;
+\item episodes of a GDACS event that found no candidate inherit the storm matched by most of the other episodes of the same event;
+\item anything left becomes its own group, \code{GDACS:<eventid>}.
+\end{enumerate}
+The thresholds come from Workshop 1, where 88 of 106 GDACS events of 2024 were paired with IBTrACS fixes and 64 of the 88 pairs had a time difference of 0~h. The name is a tie-breaker, not a requirement, so the names can be used to evaluate the rule. Table~\ref{tab:match} gives the result on the whole database.
+
+\begin{table}[t]
+\caption{Evaluation of the Matching Rule}\label{tab:match}
+\centering\footnotesize
+\begin{tabular}{@{}lr@{}}
+\toprule
+Metric & Value\\
+\midrule
+GDACS alert episodes (2015--2026) & 1,184\\
+matched to an IBTrACS storm & 1,111 (93.8\%)\\
+\quad by time + distance + name / time + distance & 967 / 144\\
+\quad inherited from the same GDACS event & 0\\
+unmatched (own group) & 73\\
+named in both sources, names agree & 978, 98.9\%\\
+median distance to the matched fix & 20.6 km\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Analytical Methods and Indicator}
+
+\subsection{Temporal, Geographic and Historical-versus-Current Analysis}
+Temporal analysis: wind curves of every storm, observations per day and source, run history and data freshness (hours since the last success per source). Geographic analysis: tracks on a map, the distance-based candidate search and the matching rule, and the basin climatology (percentile of the storm's peak among the basin's storms since 1980). Historical-versus-current comparison: the analog search below and the percentile.
+
+\subsection{Storm Analog Similarity}
+The indicator follows the analog idea of Lorenz \cite{lorenz}: find past states that resemble the present one. For every current storm, each historical storm of the same basin with a 6-hourly fix within 300~km of the current position is compared with the last 48~h of the current track. A 48-h window slides along the candidate's track; for each anchor (matching point),
+\begin{equation}
+D = \sum_{i} w_i \frac{x_i}{s_i}, \qquad \mathrm{SAS} = 100\, e^{-D},
+\end{equation}
+where $x_i$ are the mean track distance (scale 250~km), the mean absolute wind difference (15~kt), the mean heading difference (45°) and the day-of-year difference (30~d), and the weights are equal. The anchor with the lowest $D$ is kept and the five best storms are reported. Bands: high $\geq 70$, moderate 40--69, low $<40$. A wind or heading term that cannot be computed counts as one unit, so that a storm with unknown intensity can never look closer than one with a known intensity; without this rule, 1980s storms of the North Indian Ocean with no wind data ranked first in the first Gold run \cite{ws3}. All parameters are in \code{config/indicator.yaml}.
+
+\subsection{Sensitivity}
+\code{python -m tcmon.tools.sas\_sensitivity} scores every candidate once and re-ranks them under 15 settings: each weight doubled, each term removed, the track and wind scales halved and doubled, and the missing-term value changed. Table~\ref{tab:sens} gives the result for the two storms current on 2 December 2026: XAVIER (South Pacific, 33 candidates) and AKVAN (North Indian Ocean, 63 candidates). The best analog stays the same in 13 of the 14 alternative settings for each storm, and on average 4.3 of the five analogs remain. The ranking depends most on removing a whole term: without the track distance, ZAZU replaces RON as XAVIER's best analog, and without the wind term an unnamed 1998 storm replaces JAWAD for AKVAN. Changing a weight or a scale by a factor of two moves SAS by up to 8 points, which can move a storm across a band limit; the bands are therefore labels, not thresholds for action.
+
+\begin{table}[t]
+\caption{Sensitivity of the SAS Top Five (2 December 2026)}\label{tab:sens}
+\centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & \multicolumn{2}{c}{XAVIER} & \multicolumn{2}{c}{AKVAN}\\
+Setting & overlap & \#1 (SAS) & overlap & \#1 (SAS)\\
+\midrule
+baseline & 5/5 & RON (41) & 5/5 & JAWAD (62)\\
+track weight $\times$2 & 4/5 & RON (41) & 5/5 & JAWAD (62)\\
+wind weight $\times$2 & 5/5 & RON (43) & 5/5 & JAWAD (65)\\
+heading weight $\times$2 & 5/5 & RON (44) & 4/5 & JAWAD (58)\\
+season weight $\times$2 & 4/5 & RON (38) & 4/5 & JAWAD (62)\\
+without track & 5/5 & \textbf{ZAZU} (43) & 3/5 & JAWAD (61)\\
+without wind & 3/5 & RON (39) & 3/5 & \textbf{1998 storm} (63)\\
+without heading & 3/5 & RON (37) & 5/5 & JAWAD (68)\\
+without season & 3/5 & RON (48) & 4/5 & JAWAD (61)\\
+track scale $\times$0.5 / $\times$2 & 4/5, 5/5 & RON (33, 46) & 5/5, 4/5 & JAWAD (55, 65)\\
+wind scale $\times$0.5 / $\times$2 & 4/5, 4/5 & RON (35, 45) & 5/5, 4/5 & JAWAD (58, 63)\\
+missing term 0.5 / 2 & 5/5, 5/5 & RON (41, 41) & 5/5, 5/5 & JAWAD (62, 62)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Limitations of the Indicator}
+SAS describes resemblance; it is not a forecast and the dashboard says so three times. Its weights and scales are expert choices, not fitted to outcomes. It compares only the last 48~h, so a storm that has just formed has no analogs. It depends on the quality of the best track, which is provisional for the running season. The 10-min winds of some agencies are compared with 1-min winds of others when the period is mixed.
+
+\section{Dashboard}
+
+The main dashboard (Fig.~\ref{fig:dash}) runs at \code{localhost:8050} and reads only database views. It is organized as six questions for the analyst: (1)~what is the storm doing now, with six cards; (2)~the narrative in one paragraph; (3)~has a storm like this happened before, with the map of current and analog tracks and the similarity bars (a click highlights a storm); (4)~what did those storms do next, with wind curves aligned at the matching point and the wind change after 48~h; (5)~context: alert levels, peak wind by source and observations per day; (6)~can I trust the data right now: a map of every storm in the last 30 days of data and the data-health table with the last run, its status, the watermark, the hours since the last success and the rejected records per source. The technical data-quality dashboard (\code{localhost:8051}) shows the governance KPIs with their thresholds. Both use the Okabe--Ito palette \cite{okabe}, write the status next to every colour and cite the source under every chart; with no database they fall back to the Gold Parquet files and say so.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.49\textwidth]{storytelling_2_map_similarity.png}\hfill
+\includegraphics[width=0.49\textwidth]{storytelling_3_outcomes_context.png}\\[4pt]
+\includegraphics[width=0.98\textwidth]{dashboard_section6.png}
+\caption{Main dashboard (localhost:8050) on 2 December 2026, reading the PostgreSQL views. Top: tracks and analogs of XAVIER; intensity aligned at the matching point, outcomes and context. Bottom: section~6, storms in the database in the last 30 days of data and the data-health table (last run, status, watermark, hours since the last success, runs and failures in 24~h, records, rejected records).}
+\label{fig:dash}
+\end{figure*}
+
+\section{Results and Limitations}
+
+\subsection{Results}
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
+\item From a fresh clone, the stack, the historical load and the dashboard start with the commands of the README; the cross-layer verification passed 22 of 22 checks after a clean run \cite{ws4}.
+\item The database holds 313,682 events (312,498 IBTrACS fixes and 1,184 GDACS alert episodes) of 5,019 storms; 1,111 alert episodes are linked to their storm; repeated runs add no rows and no record was quarantined.
+\item XAVIER (South Pacific, peak 128~kt) is more intense than 95\% of the basin's storms since 1980. Its best analog, RON (1998), scores 41 (moderate); the other four score 24--28 (low): the storm has no close precedent. All five analogs strengthened in the 48~h after their matching point (median $+$10~kt) and none reached land within 72~h.
+\item The sources disagree by design: for XAVIER, GDACS reported a peak of 130~kt and IBTrACS 128~kt; GDACS was 78~h ahead of IBTrACS during the storm and 30~h behind after GDACS closed the event.
+\end{itemize}
+
+\subsection{Limitations}
+The system runs on a laptop and stops when it is switched off; the hourly-coverage KPI fails for that reason. In a quiet period (early December 2026 had no active storm) the incremental runs find nothing new, which is correct but leaves the dashboard showing the last storm. GDACS gives no conditional requests, so its whole 7-day window is downloaded every hour. The GDACS archive before 2015 is almost empty, which limits the matching evaluation to 2015 onwards. PostGIS was not needed: distances are computed in Python with the haversine formula.
+
+\section{Lessons Learned}
+
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
+\item \emph{Look at the data before writing rules.} Every rule that was written from documentation alone (batch outlier fences, hourly storage of IBTrACS) failed on real data and had to be rewritten.
+\item \emph{An identifier is a design decision.} Including the source in the event identifier looked harmless until the archive and the live feed had to meet in one table.
+\item \emph{Measure the pipeline, not only the data.} The governance KPIs found problems that a green Airflow run hid, such as identical files stored every hour.
+\item \emph{Say what the indicator is not.} Analysts read similarity as prediction unless the page tells them otherwise.
+\item \emph{Small memory forces good habits}: one DAG-parsing process, PySpark in \code{local[2]}, chunked reading of the 145~MB archive.
+\end{itemize}
+
+\section{Future Work}
+
+Host the stack on a server so that the hourly coverage is complete; add the NHC advisories for the Atlantic and Eastern Pacific; fit the SAS weights against historical outcomes and report a skill score; move the distance computations to PostGIS; and add alerting (an e-mail when a new storm appears or a source fails for more than six hours).
+
+\section*{Acknowledgment}
+The authors thank NOAA NCEI for IBTrACS and the European Commission Joint Research Centre and UN OCHA for GDACS.
+
+\balance
+\begin{thebibliography}{20}
+\footnotesize
+\setlength{\itemsep}{1pt}
+\bibitem{knapp2010} K.~R. Knapp, M.~C. Kruk, D.~H. Levinson, H.~J. Diamond, and C.~J. Neumann, ``The International Best Track Archive for Climate Stewardship (IBTrACS): Unifying tropical cyclone data,'' \emph{Bull. Amer. Meteor. Soc.}, vol.~91, no.~3, pp.~363--376, 2010, doi: 10.1175/2009BAMS2755.1.
+\bibitem{ibtracs} J.~Gahtan \emph{et al.}, ``International Best Track Archive for Climate Stewardship (IBTrACS) Project, Version 4.01,'' NOAA NCEI, 2024, doi: 10.25921/82ty-9e16.
+\bibitem{gdacs} Global Disaster Alert and Coordination System, ``GDACS API,'' European Commission Joint Research Centre and UN OCHA. [Online]. Available: \url{https://www.gdacs.org/}
+\bibitem{lorenz} E.~N. Lorenz, ``Atmospheric predictability as revealed by naturally occurring analogues,'' \emph{J. Atmos. Sci.}, vol.~26, no.~4, pp.~636--646, 1969.
+\bibitem{airflow} The Apache Software Foundation, ``Apache Airflow documentation, version 2.10.'' [Online]. Available: \url{https://airflow.apache.org/docs/}
+\bibitem{spark} M.~Zaharia \emph{et al.}, ``Apache Spark: A unified engine for big data processing,'' \emph{Commun. ACM}, vol.~59, no.~11, pp.~56--65, 2016.
+\bibitem{postgres} The PostgreSQL Global Development Group, ``PostgreSQL 16 documentation.'' [Online]. Available: \url{https://www.postgresql.org/docs/16/}
+\bibitem{dash} Plotly Technologies Inc., ``Dash Python user guide.'' [Online]. Available: \url{https://dash.plotly.com/}
+\bibitem{okabe} M.~Okabe and K.~Ito, ``Color universal design (CUD): How to make figures and presentations that are friendly to colorblind people,'' 2008. [Online]. Available: \url{https://jfly.uni-koeln.de/color/}
+\bibitem{dama} DAMA International, \emph{DAMA-DMBOK: Data Management Body of Knowledge}, 2nd~ed. Basking Ridge, NJ, USA: Technics Publications, 2017.
+\bibitem{ws1} O.~Peña, R.~López, and B.~Ramírez, ``TC-Analog Monitor: Hazard definition, source validation and data contract,'' Workshop~1 report, Universidad Distrital, Nov. 2026.
+\bibitem{ws2} O.~Peña, R.~López, and B.~Ramírez, ``TC-Analog Monitor: Architecture and Bronze/Silver pipeline,'' Workshop~2 report, Universidad Distrital, Nov. 2026.
+\bibitem{ws3} O.~Peña, R.~López, and B.~Ramírez, ``TC-Analog Monitor: Silver-to-Gold pipeline, governance KPIs and storytelling with historical analogs,'' Workshop~3 report, Universidad Distrital, Nov. 2026.
+\bibitem{ws4} O.~Peña, R.~López, and B.~Ramírez, ``TC-Analog Monitor: Interactive dashboards on the Gold layer,'' Workshop~4 report, Universidad Distrital, Nov. 2026.
+\end{thebibliography}
+
+\end{document}
