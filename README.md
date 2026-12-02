@@ -73,8 +73,8 @@ cd Data_Analysis_Programming
 docker compose up -d --build dashboard-governance
 docker compose up -d --build dashboard-storytelling
 ```
-The dashboard image (`dashboard/Dockerfile`, python:3.12-slim + Dash) is independent of the Airflow image and builds
-in about a minute. To see live data instead of the sample, start the pipeline as above (`airflow-init`, then
+The dashboard image (`dashboard/Dockerfile`, python:3.12-slim + Dash) is independent of the Airflow image; the first
+build downloads Dash and takes 1–5 minutes, later builds use the cache. To see live data instead of the sample, start the pipeline as above (`airflow-init`, then
 `docker compose up -d`, unpause the DAGs at <http://localhost:8080>, trigger `gold_processing`). Both pages reload the
 newest Gold file every 5 minutes and with their **Refresh** button.
 
@@ -89,6 +89,23 @@ Tests of both apps: `docker compose run --rm dashboard-governance python -m pyte
 Design and component list: [`workshop_4/dashboard_design.md`](workshop_4/dashboard_design.md); integration changes and
 clean-state run: [`workshop_4/integration_log.md`](workshop_4/integration_log.md).
 
+## Ingestion CLI (common technical contract)
+`ingest.py` runs the same code as the pipeline, without Airflow:
+
+| Command | What it does | Output |
+| --- | --- | --- |
+| `python ingest.py --mode historical --source ibtracs_since1980` | conditional download of the IBTrACS since-1980 CSV and build of the 1980–present reference used by the analog search; skipped when the archive has not changed | `datalake_silver/_reference/` |
+| `python ingest.py --mode historical --source gdacs_tc_archive` | GDACS tropical-cyclone events, one window per month since 2015, every page saved unmodified; watermark = last completed month, so a second run fetches only new months (`--since YYYY-MM`, `--force`) | `data/raw/gdacs_tc_archive/` |
+| `python ingest.py --mode incremental` | one Bronze run: GDACS last 7 days + IBTrACS ACTIVE (conditional GET), validation, raw JSON and the run manifest that starts Silver | `datalake_bronze/` |
+
+## Deliverables
+| Workshop | Report (IEEE, PDF) | Main material |
+| --- | --- | --- |
+| 1 | [`docs/report/group4_workshop1.pdf`](docs/report/group4_workshop1.pdf) | [`workshop_1/`](workshop_1/README.md): sources, mapping, ingestion contract |
+| 2 | [`workshop_2/report/group4_workshop2.pdf`](workshop_2/report/group4_workshop2.pdf) | [`workshop_2/`](workshop_2/README.md): Docker + Airflow, Bronze and Silver DAGs |
+| 3 | [`workshop_3/report/group4_workshop3.pdf`](workshop_3/report/group4_workshop3.pdf) | [`workshop_3/`](workshop_3/README.md): PySpark Gold, governance KPIs, analogs |
+| 4 | [`workshop_4/report/group4_workshop4.pdf`](workshop_4/report/group4_workshop4.pdf) | [`workshop_4/`](workshop_4/README.md): dashboards, integration log |
+
 ## Repository structure
 ```
 .
@@ -97,7 +114,7 @@ clean-state run: [`workshop_4/integration_log.md`](workshop_4/integration_log.md
 ├── datalake_bronze/          # raw JSON per source and run (+ _pending/_claimed manifests, _state/, _errors/)
 ├── datalake_silver/          # Parquet per Silver run (+ _manifest.jsonl, _rejected/, _reference/ 1980- baseline)
 ├── datalake_gold/            # governance_*.parquet and storytelling_*.parquet (PySpark)
-├── ingest.py                 # CLI entry point (stub): --mode historical | incremental
+├── ingest.py                 # CLI: --mode historical (IBTrACS since 1980, GDACS archive) | incremental (one Bronze run)
 ├── config/sources.yaml       # one entry per source: URL, format, schedule, watermark, license
 ├── src/tcmon/                # ingestion package
 │   ├── http_client.py        # polite client: UA, throttling, retries, conditional GET, raw + .meta.json
@@ -128,7 +145,9 @@ pip install -r requirements.txt
 cp .env.example .env                     # set TCMON_USER_AGENT with a contact e-mail
 python -m pytest -q                      # offline tests (Spark and Dash tests skip when not installed)
 python ingest.py --list-sources
-python ingest.py --mode historical --dry-run
+python ingest.py --mode historical --dry-run   # print the plan
+python ingest.py --mode historical             # IBTrACS since 1980 (~145 MB) + GDACS archive 2015-, resumable
+python ingest.py --mode incremental            # one Bronze run (what the bronze_ingestion DAG does every hour)
 python workshop_1/tools/collect_samples.py   # real queries -> workshop_1/samples, data/raw
 jupyter notebook notebooks/01_source_profiling.ipynb
 python dashboard/governance_app.py       # http://localhost:8050
@@ -142,3 +161,4 @@ python dashboard/storytelling_app.py     # http://localhost:8051
 | 2 | Docker + Airflow stack, Bronze ingestion DAG, Silver preprocessing DAG with FileSensor | done |
 | 3 | Pipeline improvements from real findings, PySpark Gold layer, governance KPIs, storytelling with historical analogs | done (branch `workshop-3`) |
 | 4 | Clean-state end-to-end run, integration checks, governance and storytelling dashboards | done (branch `workshop-4`, tag `v1.0-workshop4`) |
+| Final | `ingest.py` historical and incremental loads; integrated paper, report, poster and slides | in progress |
