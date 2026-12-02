@@ -184,9 +184,9 @@ def fig_map(story: pd.DataFrame, storm: str, name: str, highlight: str | None, r
                     projection_type="natural earth", lataxis_showgrid=True, lonaxis_showgrid=True,
                     lataxis_gridcolor="#E1E4E8", lonaxis_gridcolor="#E1E4E8", **view)
     fig = c.style_figure(fig, title, f"{SOURCE}, sections intensity_track and analog_tracks, run {run}. "
-                                     "Dots: matching point of each past storm.", height=520)
+                                     "Dots: matching point of each past storm.", height=520, source_width=160)
     fig.update_layout(legend={"orientation": "v", "y": 0.5, "yanchor": "middle", "x": 1.01, "xanchor": "left"},
-                      margin={"l": 0, "r": 0, "t": 50, "b": 70})
+                      margin={"l": 0, "r": 0, "t": 50, "b": 84})
     return fig
 
 
@@ -239,9 +239,10 @@ def fig_intensity(story: pd.DataFrame, storm: str, name: str, highlight: str | N
         fig.add_hline(y=kt, line={"dash": "dot", "width": 1, "color": "#9AA4AE"}, annotation_text=lab,
                       annotation_position="bottom right", annotation_font={"size": 10, "color": "#6E7781"})
     fig.update_xaxes(range=[-96, 72], dtick=24, zeroline=True, zerolinecolor="#57606A")
-    return c.style_figure(fig, title, f"{SOURCE}, sections intensity_track and analog_tracks, run {run}. "
-                                      "0 h = last observation of the current storm = matching point of each past storm.",
-                          "Hours from now (past storms: from their matching point)", "Sustained wind (kt)", height=420)
+    fig = c.style_figure(fig, title, f"{SOURCE}, sections intensity_track and analog_tracks, run {run}.",
+                         "Hours from now (past storms: from their matching point)", "Sustained wind (kt)", height=420, source_width=170)
+    fig.update_yaxes(rangemode="tozero")
+    return fig
 
 
 def fig_outcomes(an: pd.DataFrame, run: str) -> go.Figure:
@@ -353,7 +354,7 @@ def fig_recent(recent: pd.DataFrame | None) -> go.Figure:
     fig.update_geos(showcountries=True, countrycolor="#BFC5CC", showland=True, landcolor="#EEF0F2",
                     showocean=True, oceancolor="#F7FBFF", projection_type="natural earth")
     return c.style_figure(fig, title, "PostgreSQL view v_recent_events (event, event_group). Diamonds: GDACS "
-                                      "alerts coloured by alert level; circles: IBTrACS.", height=420)
+                                      "alerts coloured by alert level; circles: IBTrACS.", height=420, source_width=125)
 
 
 HEALTH_COLUMNS = [{"name": "Source", "id": "source"}, {"name": "Last run (UTC)", "id": "last_run"},

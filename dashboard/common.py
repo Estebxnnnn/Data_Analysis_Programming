@@ -172,13 +172,20 @@ def fmt(value, digits: int = 1, unit: str = "") -> str:
 
 # ----------------------------------------------------------------- figures
 def style_figure(fig: go.Figure, title: str, source: str, x_title: str | None = None,
-                 y_title: str | None = None, height: int = 380, legend: bool = True) -> go.Figure:
-    """Common look: title, axis titles, legend on top, source annotation at the bottom."""
+                 y_title: str | None = None, height: int = 380, legend: bool = True,
+                 source_width: int = 85) -> go.Figure:
+    """Common look: title, axis titles, legend on top, source annotation at the bottom.
+
+    The source note is wrapped at ``source_width`` characters so it is never cut at the
+    right edge (85 fits a one-third-width panel; wide panels pass a larger value).
+    """
+    import textwrap
+    lines = textwrap.wrap(f"Source: {source}", width=source_width) or [""]
     fig.update_layout(
         title={"text": title, "x": 0.01, "xanchor": "left", "font": {"size": 15}},
         font={"family": FONT, "size": 12, "color": "#24292F"},
         template="plotly_white", height=height, showlegend=legend,
-        margin={"l": 10, "r": 10, "t": 60, "b": 70},
+        margin={"l": 10, "r": 10, "t": 60, "b": 58 + 13 * len(lines)},
         legend={"orientation": "h", "yanchor": "bottom", "y": 1.0, "xanchor": "right", "x": 1.0, "title": None},
         hoverlabel={"font": {"family": FONT}},
     )
@@ -186,8 +193,9 @@ def style_figure(fig: go.Figure, title: str, source: str, x_title: str | None = 
         fig.update_xaxes(title_text=x_title)
     if y_title is not None:
         fig.update_yaxes(title_text=y_title)
-    fig.add_annotation(text=f"Source: {source}", xref="paper", yref="paper", x=0, y=0, yshift=-58,
-                       xanchor="left", yanchor="bottom", showarrow=False, font={"size": 10, "color": "#6E7781"})
+    fig.add_annotation(text="<br>".join(lines), xref="paper", yref="paper", x=0, y=0, yshift=-50,
+                       xanchor="left", yanchor="top", align="left", showarrow=False,
+                       font={"size": 10, "color": "#6E7781"})
     return fig
 
 
