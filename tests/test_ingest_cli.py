@@ -24,7 +24,7 @@ def test_wrong_role_is_rejected():
 def test_gdacs_archive_resumes_from_watermark(tmp_path, monkeypatch):
     from tcmon.sources import gdacs
 
-    monkeypatch.setattr(ingest, "REPO", tmp_path)
+    monkeypatch.setenv("TCMON_DATALAKE_ROOT", str(tmp_path))
     calls = []
 
     def fake_window(client, first, last, out_dir, max_pages=50):
@@ -45,6 +45,14 @@ def test_gdacs_archive_resumes_from_watermark(tmp_path, monkeypatch):
     assert again["months_fetched"] == 0 and calls == []
 
 
+def test_status_dry_run():
+    assert ingest.main(["--mode", "status", "--dry-run"]) == 0
+
+
+def test_historical_dry_run_accepts_dates():
+    assert ingest.main(["--mode", "historical", "--start", "2020-01-01", "--end", "2020-12-31", "--dry-run"]) == 0
+
+
 def test_incremental_writes_bronze_and_manifest(monkeypatch):
     from tcmon.pipeline import bronze
 
@@ -54,7 +62,7 @@ def test_incremental_writes_bronze_and_manifest(monkeypatch):
     monkeypatch.setattr(bronze, "validate", lambda e: {"ok": True})
     monkeypatch.setattr(bronze, "persist", lambda e, r, ts: "" if e.get("not_modified") else f"{e['source']}_{ts}.json")
     monkeypatch.setattr(bronze, "signal_silver", lambda ts, files: stored.extend(files) or f"bronze_run_{ts}.json")
-    out = ingest.incremental(["gdacs_tc_current", "ibtracs_active"])
+    out = ingest.incremental(["gdacs_tc_current", "ibtracs_active"], process=False)
     assert stored == [f"gdacs_tc_{out['run_ts']}.json"]
     assert "not modified" in out["files"]["ibtracs_active"]
     assert out["manifest"] == f"bronze_run_{out['run_ts']}.json"
