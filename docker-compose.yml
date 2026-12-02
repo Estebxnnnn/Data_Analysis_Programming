@@ -10,9 +10,11 @@
 #   http://localhost:8080                 # user / password: airflow / airflow
 #   docker compose down                   # stop (data stays in the bind-mounted folders)
 #
-# Workshop 4 dashboards (read only the Gold Parquet files):
-#   docker compose up -d dashboard-governance     ->  http://localhost:8050
-#   docker compose up -d dashboard-storytelling   ->  http://localhost:8051
+# Dashboards (final delivery):
+#   docker compose up -d dashboard-storytelling   ->  http://localhost:8050  (main monitoring dashboard)
+#   docker compose up -d dashboard-governance     ->  http://localhost:8051  (data-quality dashboard)
+# Ingestion CLI (inside the Airflow image, repository mounted at /work):
+#   docker compose run --rm --no-deps -v "<repo>:/work" -w /work airflow-scheduler python ingest.py --mode status
 
 x-airflow-common: &airflow-common
   # Built ONCE by airflow-init (see below) and shared by every Airflow service:
@@ -45,6 +47,8 @@ x-airflow-common: &airflow-common
     TCMON_SPARK_MASTER: "local[2]"
     TCMON_SPARK_DRIVER_MEMORY: 2g
     TCMON_GOLD_RETENTION_DAYS: "14"
+    # canonical relational model (final delivery): database "tcmon" on the same PostgreSQL server
+    TCMON_DB_URL: postgresql://airflow:airflow@postgres:5432/tcmon
   volumes:
     - ./airflow/dags:/opt/airflow/dags
     - ./airflow/logs:/opt/airflow/logs
@@ -57,6 +61,8 @@ x-airflow-common: &airflow-common
     - ./config:/opt/airflow/config
     - ./tests:/opt/airflow/tests
     - ./notebooks:/opt/airflow/notebooks
+    - ./data:/opt/airflow/data                         # raw landing zone of the historical loads (git-ignored)
+    - ./sql:/opt/airflow/sql
   user: "${AIRFLOW_UID:-50000}:0"
   depends_on: &airflow-common-depends-on
     postgres:
@@ -71,6 +77,10 @@ services:
       POSTGRES_DB: airflow
     volumes:
       - postgres-db-volume:/var/lib/postgresql/data
+    ports:
+      # final delivery: inspect the canonical database "tcmon" with pgAdmin or psql from the host
+      # (localhost:5433, user/password airflow/airflow); 5433 avoids a local PostgreSQL on 5432
+      - "5433:5432"
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "airflow"]
       interval: 10s
@@ -148,32 +158,36 @@ services:
       _AIRFLOW_WWW_USER_PASSWORD: ${_AIRFLOW_WWW_USER_PASSWORD:-airflow}
     user: "0:0"
 
-  # ---------------------------------------------------------------- Workshop 4 dashboards
-  # Small separate image (python:3.12-slim + Dash), shared by both services.
-  # The repository is mounted read-only; the apps read datalake_gold/ (or the committed
-  # samples in workshop_*/samples/gold when the lake is empty).
-  dashboard-governance: &dashboard
+  # ---------------------------------------------------------------- dashboards
+  # Small separate image (python:3.12-slim + Dash + psycopg2), shared by both services.
+  # Final delivery: they read the analytical views of the "tcmon" database (TCMON_DB_URL) and fall
+  # back to datalake_gold/ or the committed samples when the database is not reachable.
+  #   localhost:8050  storytelling = main monitoring dashboard for the functional user
+  #   localhost:8051  governance   = technical data-quality dashboard
+  dashboard-storytelling: &dashboard
     build: ./dashboard
-    image: tcmon-dashboard:1.0
+    image: tcmon-dashboard:1.1
     working_dir: /app
-    command: python dashboard/governance_app.py
+    command: python dashboard/storytelling_app.py
     environment:
       DASH_HOST: 0.0.0.0
       DASH_PORT: "8050"
       TCMON_GOLD_DIR: /app/datalake_gold
+      TCMON_DB_URL: postgresql://airflow:airflow@postgres:5432/tcmon
     volumes:
       - ./:/app:ro
     ports:
       - "8050:8050"
     restart: unless-stopped
 
-  dashboard-storytelling:
+  dashboard-governance:
     <<: *dashboard                     # same image; the second build is served from the cache
-    command: python dashboard/storytelling_app.py
+    command: python dashboard/governance_app.py
     environment:
       DASH_HOST: 0.0.0.0
       DASH_PORT: "8051"
       TCMON_GOLD_DIR: /app/datalake_gold
+      TCMON_DB_URL: postgresql://airflow:airflow@postgres:5432/tcmon
     ports:
       - "8051:8051"
 
