@@ -1,0 +1,5 @@
+# Event identification: GDACS alert episode -> IBTrACS storm (tcmon.warehouse.matching)
+# Each value can be overridden with an environment variable, e.g. TCMON_MATCH_MAX_KM=200.
+max_hours: 6       # |alert time - closest best-track fix| (fixes are 3-hourly; GDACS episodes every 6-12 h)
+max_km: 300        # great-circle distance between the alert position and that fix
+name_bonus: 0.5    # score bonus when the normalized names agree (tie-breaker, not a requirement)
