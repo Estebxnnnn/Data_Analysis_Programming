@@ -93,7 +93,7 @@ Team 4 \textendash{} Instructor: Eng. Carlos Andrés Sierra, M.Sc. \textendash{}
 
 Workshop~4 asks for the integration of the previous deliverables and for two separate dashboards that read only the Gold files of Workshop~3 \cite{ws4,ws3rep}. The guide again uses text-sentiment data in its examples. We kept its structure and replaced each component with its counterpart in our topic: the sentiment donut became the GDACS alert-level donut, the top keywords became the five most similar past storms, and the trend line became the wind of the current storm drawn next to the wind of its analogs. The team topic, the comparison of the current storm with similar historical storms \cite{ws1rep}, is the subject of the storytelling page.
 
-The work had three parts, one per team member. Rosa López prepared the integration: a reset tool, a verification tool, a new KPI and the end-to-end run (Section~\ref{sec:integration}). Brayan Ramírez wrote the shared layout module and the governance dashboard (Section~\ref{sec:gov}). Omar Peña wrote the storytelling dashboard (Section~\ref{sec:story}). Design decisions, reproducibility and the problems found are in Sections~\ref{sec:design}--\ref{sec:challenges}. All figures are screenshots of the running system on 28~November~2026 between 17:00 and 17:50~UTC.
+The work had three parts, one per team member. Rosa López prepared the integration: a reset tool, a verification tool, a new KPI and the end-to-end run (Section~\ref{sec:integration}). Brayan Ramírez wrote the shared layout module and the governance dashboard (Section~\ref{sec:gov}). Omar Peña wrote the storytelling dashboard (Section~\ref{sec:story}). Design decisions, reproducibility and the problems found are in Sections~\ref{sec:design}--\ref{sec:challenges}. All figures are screenshots of the running system fed by the real Gold files.
 
 \section{Integration Adjustments}\label{sec:integration}
 
@@ -145,7 +145,7 @@ The governance page answers a question of the data team: can the Gold numbers be
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.93\textwidth]{governance_1_summary_nulls.png}
-\caption{Governance dashboard, top of the page (run 17:40~UTC). Header with team, topic, last update and Gold file; six KPI cards; null rate per field with source and gap filters; KPI values by dimension and status.}
+\caption{Governance dashboard, top of the page. Header with team, topic, last update and Gold file; six KPI cards; null rate per field with source and gap filters; KPI values by dimension and status.}
 \label{fig:gov1}
 \end{figure*}
 
@@ -170,7 +170,7 @@ The governance page answers a question of the data team: can the Gold numbers be
 
 \subsection{What the Page Shows}
 
-The five failures are real and the page makes them easy to read. Timeliness (T3) fails for both sources because the newest observation is from 24~Nov 06:00~UTC, 108~h before the Gold run: XAVIER and AKVAN have no new best-track fixes and no new storm has formed. This is a property of the season, not a pipeline fault, and the page shows both facts side by side: the Gold file is fresh (last update 17:40) while the data in it are old. The hourly-coverage KPI (C2) fails because the stack was started on 28~Nov after the reset and has run for only a few hours, and E1 fails because GDACS returned the same file in two of three runs. K3, the share of storms present in both sources, is a warning at 50\%.
+The five failures are real and the page makes them easy to read. Timeliness (T3) fails for both sources because the newest observation is from 24~Nov 06:00~UTC, 108~h before the Gold run: XAVIER and AKVAN have no new best-track fixes and no new storm has formed. This is a property of the season, not a pipeline fault, and the page shows both facts side by side: the Gold file is fresh while the data in it are old. The hourly-coverage KPI (C2) fails because the stack was started on 28~Nov after the reset and has run for only a few hours, and E1 fails because GDACS returned the same file in two of three runs. K3, the share of storms present in both sources, is a warning at 50\%.
 
 \begin{figure}[t]
 \centering
@@ -263,7 +263,7 @@ docker compose up -d --build dashboard-governance
 docker compose up -d --build dashboard-storytelling
 \end{lstlisting}
 
-\noindent The dashboard image is \code{python:3.12-slim} with Dash, Dash Bootstrap Components, Plotly, pandas and PyArrow; it builds in about 80~s and does not need the 2~GB Airflow image. Without Docker, \code{pip install -r dashboard/requirements.txt} and \code{python dashboard/governance\_app.py} start the same app. To test the README we cloned the repository at tag \code{v1.0-workshop4} into an empty folder and ran the storytelling command above. The image was built and the page opened on the committed Gold sample of the clean run, with the banner that tells the reader to run the pipeline for live data (Fig.~\ref{fig:clone}). The full pipeline starts as in Workshop~3, and the DAGs are visible at \code{localhost:8080} (Fig.~\ref{fig:airflow}).
+\noindent The dashboard image is \code{python:3.12-slim} with Dash, Dash Bootstrap Components, Plotly, pandas and PyArrow; the first build downloads these packages and takes 1--5~min, later builds use the cache, and it does not need the 2~GB Airflow image. Without Docker, \code{pip install -r dashboard/requirements.txt} and \code{python dashboard/governance\_app.py} start the same app. To test the README we cloned the repository at tag \code{v1.0-workshop4} into an empty folder and ran the storytelling command above. The image was built and the page opened on the committed Gold sample of the clean run, with the banner that tells the reader to run the pipeline for live data (Fig.~\ref{fig:clone}). The full pipeline starts as in Workshop~3, and the DAGs are visible at \code{localhost:8080} (Fig.~\ref{fig:airflow}).
 
 \begin{figure}[t]
 \centering
