@@ -178,6 +178,9 @@ services:
       - ./:/app:ro
     ports:
       - "8050:8050"
+    depends_on:                        # the database server; with no data yet the apps show the sample
+      postgres:
+        condition: service_healthy
     restart: unless-stopped
 
   dashboard-governance:

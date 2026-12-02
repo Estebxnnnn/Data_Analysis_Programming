@@ -87,14 +87,22 @@ NUMERIC = ["value", "basis_n", "rank", "latitude", "longitude", "offset_h", "sev
 TIMES = ["timestamp_utc", "computed_at_utc", "ts", "last_success", "last_finished"]
 
 
+_DB_DOWN_UNTIL = 0.0          # after a failed connection, skip the database for a while (fast fallback)
+
+
 def db_frame(sql: str) -> pd.DataFrame | None:
-    """Query the canonical database; None when it is not configured or not reachable."""
-    if not os.getenv("TCMON_DB_URL"):
+    """Query the canonical database; None when it is not configured or not reachable.
+    A failed connection (no server, no database yet, unknown host) is remembered for 60 s, so the
+    page falls back to the Gold Parquet files at once instead of waiting on every callback."""
+    global _DB_DOWN_UNTIL
+    import time
+    if not os.getenv("TCMON_DB_URL") or time.time() < _DB_DOWN_UNTIL:
         return None
     try:
         from tcmon.warehouse import db
         df = db.query_df(sql)
     except Exception:
+        _DB_DOWN_UNTIL = time.time() + 60
         return None
     for c in df.columns:
         if c in NUMERIC:
