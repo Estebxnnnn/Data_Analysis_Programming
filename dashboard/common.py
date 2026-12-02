@@ -1,12 +1,15 @@
-"""Shared pieces of the two Dash applications (Workshop 4).
+"""Shared pieces of the two Dash applications (Workshop 4, final delivery).
 
-* Gold file discovery and loading with pandas.read_parquet (the dashboards never read
-  Silver, Bronze or any external API: the Gold layer is their only data source).
+* Gold data loading. Final delivery: the dashboards read the analytical views of the canonical
+  PostgreSQL database (v_latest_governance, v_latest_storytelling, v_data_health, v_recent_events,
+  see sql/002_canonical_schema.sql) when TCMON_DB_URL answers; otherwise they fall back to the Gold
+  Parquet files with pandas.read_parquet, as in Workshop 4. They never read Silver, Bronze or any
+  external API.
 * One colour-blind-safe palette (Okabe & Ito) used by both dashboards.
 * Header, metric card and figure helpers, so that every chart has a title, labelled
   axes and a source annotation.
 
-Where the Gold files are looked for, in order:
+Where the Gold files are looked for when the database is not available, in order:
   1. TCMON_GOLD_DIR, if set;
   2. <repository>/datalake_gold (written by the gold_processing DAG);
   3. the newest workshop_*/samples/gold folder of the repository, so that a fresh
@@ -15,6 +18,7 @@ Where the Gold files are looked for, in order:
 from __future__ import annotations
 
 import os
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -23,6 +27,7 @@ import plotly.graph_objects as go
 from dash import html
 
 REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / "src"))
 PROJECT = "TC-Analog Monitor"
 TEAM = "Team 4 – Data Analysis Programming, Universidad Distrital"
 TOPIC = "Tropical cyclones: the current storm compared with similar storms since 1980"
@@ -30,8 +35,11 @@ TOPIC = "Tropical cyclones: the current storm compared with similar storms since
 # Okabe & Ito (2008) colour-blind-safe palette
 OKABE_ITO = ["#0072B2", "#E69F00", "#009E73", "#CC79A7", "#56B4E9", "#D55E00", "#F0E442", "#000000"]
 STATUS_COLORS = {"ok": "#009E73", "warn": "#E69F00", "fail": "#D55E00", "info": "#8C8C8C", "n/a": "#C8C8C8"}
-SOURCE_COLORS = {"ibtracs_active": "#0072B2", "gdacs_tc": "#CC79A7"}
-SOURCE_NAMES = {"ibtracs_active": "IBTrACS best track", "gdacs_tc": "GDACS alerts"}
+SOURCE_COLORS = {"ibtracs_active": "#0072B2", "gdacs_tc": "#CC79A7", "gdacs_tc_current": "#CC79A7",
+                 "ibtracs_since1980": "#56B4E9", "gdacs_tc_archive": "#E69F00"}
+SOURCE_NAMES = {"ibtracs_active": "IBTrACS best track", "gdacs_tc": "GDACS alerts", "gdacs_tc_current": "GDACS alerts",
+                "ibtracs_since1980": "IBTrACS archive 1980-", "gdacs_tc_archive": "GDACS archive 2015-",
+                "nhc_current_storms": "NHC (optional)"}
 ALERT_COLORS = {"Green": "#009E73", "Orange": "#E69F00", "Red": "#D55E00"}
 BAND_COLORS = {"high": "#08519C", "moderate": "#4292C6", "low": "#9ECAE1"}
 CURRENT_COLOR = "#000000"
@@ -41,13 +49,20 @@ FONT = "Segoe UI, Helvetica Neue, Arial, sans-serif"
 @dataclass
 class GoldFile:
     kind: str
-    path: Path | None
+    path: Path | None                 # Parquet file, or the virtual name <kind>_<run>.parquet of a database run
     df: pd.DataFrame
     is_sample: bool
+    from_db: bool = False
 
     @property
     def run_ts(self) -> str:
         return self.path.stem.split("_", 1)[1] if self.path else "-"
+
+    @property
+    def source_label(self) -> str:
+        if self.path is None:
+            return "no Gold data found"
+        return f"PostgreSQL v_latest_{self.kind} (run {self.run_ts})" if self.from_db else self.path.name
 
     @property
     def updated(self) -> str:
@@ -67,8 +82,34 @@ def gold_dirs() -> list[tuple[Path, bool]]:
     return dirs
 
 
+NUMERIC = ["value", "basis_n", "rank", "latitude", "longitude", "offset_h", "severity", "hours_since_success",
+           "runs_24h", "failed_24h", "events", "rejected_total", "rejected_7d"]
+TIMES = ["timestamp_utc", "computed_at_utc", "ts", "last_success", "last_finished"]
+
+
+def db_frame(sql: str) -> pd.DataFrame | None:
+    """Query the canonical database; None when it is not configured or not reachable."""
+    if not os.getenv("TCMON_DB_URL"):
+        return None
+    try:
+        from tcmon.warehouse import db
+        df = db.query_df(sql)
+    except Exception:
+        return None
+    for c in df.columns:
+        if c in NUMERIC:
+            df[c] = pd.to_numeric(df[c], errors="coerce")
+        elif c in TIMES:
+            df[c] = pd.to_datetime(df[c], errors="coerce", utc=True)
+    return df
+
+
 def load_latest(kind: str) -> GoldFile:
-    """Newest <kind>_YYYYMMDD_HHMMSS.parquet (kind = governance | storytelling)."""
+    """Newest Gold run of `kind` (governance | storytelling): database view first, then Parquet files."""
+    df = db_frame(f"SELECT * FROM v_latest_{kind}")
+    if df is not None and len(df):
+        run = str(df["gold_run_ts"].iloc[0])
+        return GoldFile(kind, Path(f"{kind}_{run}.parquet"), df.drop(columns="gold_run_ts"), False, True)
     for folder, is_sample in gold_dirs():
         files = sorted(folder.glob(f"{kind}_????????_??????.parquet"))
         if files:
@@ -79,7 +120,7 @@ def load_latest(kind: str) -> GoldFile:
 # ----------------------------------------------------------------- layout
 def header(title: str, subtitle: str, gold: GoldFile, extra=None) -> html.Div:
     """Project title, topic angle, team name and data last-updated timestamp."""
-    source = gold.path.name if gold.path else "no Gold file found"
+    source = gold.source_label
     banner = []
     if gold.is_sample:
         banner = [html.Div("Showing the sample Gold file committed to the repository: run the pipeline to see "
@@ -98,7 +139,7 @@ def header(title: str, subtitle: str, gold: GoldFile, extra=None) -> html.Div:
                 html.Div(TEAM),
                 html.Div(TOPIC, className="text-muted"),
                 html.Div([html.Span("Data last updated: "), html.B(gold.updated, id=f"{gold.kind}-updated")]),
-                html.Div([html.Span("Gold file: "), html.Code(source, id=f"{gold.kind}-file")]),
+                html.Div([html.Span("Data source: "), html.Code(source, id=f"{gold.kind}-file")]),
                 *(extra or []),
             ]),
         ]),

@@ -11,10 +11,13 @@ Story flow, from overview to detail:
   4. What did those storms do next?             -> aligned intensity curves, outcomes (US-05)
   5. Context: alerts, freshness, activity       -> alert donut, source comparison,
                                                    observations per day               (US-01, US-02, US-04)
+  6. Can I trust the data right now?             -> recent events map (all storms, both sources),
+                                                   data-health table: last run, watermark age,
+                                                   rejected records per source       (US-02, US-07)
 Clicking a bar of the similarity chart highlights that storm on the map and on the
 intensity chart. The analogs describe resemblance; they are NOT a forecast.
 
-Run:  python dashboard/storytelling_app.py    ->  http://localhost:8051
+Run:  python dashboard/storytelling_app.py    ->  http://localhost:8050 (main monitoring dashboard)
 """
 from __future__ import annotations
 
@@ -25,12 +28,12 @@ from pathlib import Path
 import dash_bootstrap_components as dbc
 import pandas as pd
 import plotly.graph_objects as go
-from dash import Dash, Input, Output, State, ctx, dcc, html
+from dash import Dash, Input, Output, State, ctx, dash_table, dcc, html
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common as c  # noqa: E402
 
-PORT = 8051
+PORT = 8050
 REFRESH_MS = 5 * 60 * 1000
 SOURCE = "Gold storytelling file (TC-Analog Monitor), built from IBTrACS v04r01 and GDACS"
 BASINS = {"NA": "North Atlantic", "EP": "Eastern Pacific", "WP": "Western Pacific", "NI": "North Indian Ocean",
@@ -327,6 +330,59 @@ def fig_activity(story: pd.DataFrame, run: str) -> go.Figure:
                                       "3 hours while a storm is active.", "Day (UTC)", "Observations", height=340)
 
 
+def fig_recent(recent: pd.DataFrame | None) -> go.Figure:
+    title = "Storms in the database, last 30 days of data"
+    if recent is None or recent.empty:
+        return c.empty_figure("Database not reachable: run the pipeline (docker compose up -d)", title, 420)
+    fig = go.Figure()
+    for kind, sym, label in (("tc_track_fix", "circle", "IBTrACS last best-track fix"),
+                             ("tc_alert_episode", "diamond", "GDACS last alert")):
+        d = recent[recent["event_type"] == kind]
+        if d.empty:
+            continue
+        names = d["storm_name"].fillna(d["storm_key"]).astype(str)
+        colors = d["alert_level"].map(c.ALERT_COLORS).fillna(c.SOURCE_COLORS["ibtracs_active"]) \
+            if kind == "tc_alert_episode" else c.SOURCE_COLORS["ibtracs_active"]
+        fig.add_trace(go.Scattergeo(
+            lon=d["longitude"], lat=d["latitude"], mode="markers+text", name=label, text=names,
+            textposition="top center", textfont={"size": 10},
+            marker={"size": 9 if kind == "tc_track_fix" else 11, "symbol": sym, "color": colors,
+                    "line": {"width": 1, "color": "#FFFFFF"}},
+            customdata=d[["ts", "severity", "group_id"]].astype(str).values,
+            hovertemplate="<b>%{text}</b><br>%{customdata[0]}<br>%{customdata[1]} kt<br>storm group %{customdata[2]}"
+                          "<extra>" + label + "</extra>"))
+    fig.update_geos(showcountries=True, countrycolor="#BFC5CC", showland=True, landcolor="#EEF0F2",
+                    showocean=True, oceancolor="#F7FBFF", projection_type="natural earth")
+    return c.style_figure(fig, title, "PostgreSQL view v_recent_events (event, event_group). Diamonds: GDACS "
+                                      "alerts coloured by alert level; circles: IBTrACS.", height=420)
+
+
+HEALTH_COLUMNS = [{"name": "Source", "id": "source"}, {"name": "Last run (UTC)", "id": "last_run"},
+                  {"name": "Status", "id": "last_status"}, {"name": "Watermark", "id": "watermark"},
+                  {"name": "Hours since last success", "id": "age"}, {"name": "Runs 24 h", "id": "runs_24h"},
+                  {"name": "Failed 24 h", "id": "failed_24h"}, {"name": "Records", "id": "events"},
+                  {"name": "Rejected", "id": "rejected_total"}]
+
+
+def health_rows(health: pd.DataFrame | None) -> list[dict]:
+    if health is None or health.empty:
+        return [{"source": "database not reachable", "last_run": "", "last_status": "", "watermark": "", "age": "",
+                 "runs_24h": "", "failed_24h": "", "events": "", "rejected_total": ""}]
+    def txt(v):
+        return "-" if v is None or (not isinstance(v, str) and pd.isna(v)) else str(v)
+
+    out = []
+    for _, r in health.sort_values("source_id").iterrows():
+        key = txt(r.get("last_run_key"))
+        out.append({"source": c.SOURCE_NAMES.get(r["source_id"], r["source_id"]),
+                    "last_run": f"{key[6:8]}/{key[4:6]} {key[9:11]}:{key[11:13]}" if len(key) == 15 else "-",
+                    "last_status": txt(r.get("last_status")), "watermark": txt(r.get("watermark")),
+                    "age": c.fmt(r.get("hours_since_success"), 1), "runs_24h": int(r.get("runs_24h") or 0),
+                    "failed_24h": int(r.get("failed_24h") or 0), "events": f"{int(r.get('events') or 0):,}",
+                    "rejected_total": int(r.get("rejected_total") or 0)})
+    return out
+
+
 # ---------------------------------------------------------------- layout
 def panel(*children):
     return html.Div(className="tc-panel", children=list(children))
@@ -385,6 +441,28 @@ def build_layout():
                 dbc.Col(lg=4, children=panel(graph("fig-sources"))),
                 dbc.Col(lg=4, children=panel(graph("fig-activity"))),
             ]),
+            html.Div("6 \u00b7 Can I trust the data right now?", className="tc-section"),
+            dbc.Row(className="g-3", children=[
+                dbc.Col(lg=6, children=panel(graph("fig-recent"))),
+                dbc.Col(lg=6, children=panel(
+                    html.Div("Data health per source", className="fw-semibold px-2 pt-2"),
+                    dash_table.DataTable(
+                        id="health-table", columns=HEALTH_COLUMNS, data=[], page_action="none",
+                        style_table={"overflowX": "auto"},
+                        style_cell={"fontFamily": c.FONT, "fontSize": 13, "padding": "6px", "textAlign": "left",
+                                    "whiteSpace": "normal", "height": "auto"},
+                        style_header={"fontWeight": "600", "backgroundColor": "#F6F8FA"},
+                        style_data_conditional=[
+                            {"if": {"filter_query": '{last_status} = "failed"', "column_id": "last_status"},
+                             "backgroundColor": c.STATUS_COLORS["fail"], "color": "white"},
+                            {"if": {"filter_query": '{last_status} = "success"', "column_id": "last_status"},
+                             "backgroundColor": c.STATUS_COLORS["ok"], "color": "white"},
+                            {"if": {"filter_query": '{last_status} = "not_modified"', "column_id": "last_status"},
+                             "backgroundColor": c.STATUS_COLORS["info"], "color": "white"}]),
+                    html.Div("From the PostgreSQL view v_data_health (ingestion_run, ingestion_state, "
+                             "rejected_record). 'not_modified' = the source answered HTTP 304: nothing new.",
+                             className="small text-muted px-2 pb-2 pt-1"))),
+            ]),
             html.Div(className="tc-footer", children=[
                 html.B("Similar past storms are shown to give context; they are not a forecast. "),
                 "For official forecasts and warnings follow the responsible national meteorological service. "
@@ -416,10 +494,22 @@ def set_highlight(click, _storm, current):
     Output("storytelling-updated", "children"), Output("storytelling-file", "children"),
     Input("storm", "value"), Input("highlight", "data"), Input("refresh", "n_clicks"), Input("tick", "n_intervals"))
 def render(storm, highlight, _clicks=None, _ticks=None):
+    return _render(storm, highlight)
+
+
+@app.callback(Output("fig-recent", "figure"), Output("health-table", "data"),
+              Input("refresh", "n_clicks"), Input("tick", "n_intervals"))
+def render_health(_clicks=None, _ticks=None):
+    recent = c.db_frame("SELECT * FROM v_recent_events")
+    health = c.db_frame("SELECT * FROM v_data_health")
+    return fig_recent(recent), health_rows(health)
+
+
+def _render(storm, highlight):
     gold = c.load_latest("storytelling")
     story, run = gold.df, gold.run_ts
     st = storms(story)
-    file_name = gold.path.name if gold.path else "no Gold file found"
+    file_name = gold.source_label
     if st.empty or storm not in st.index:
         msg = c.empty_figure("No current storm in the Gold file")
         return ([dbc.Col(c.metric_card("No current storm", "-", "Trigger the pipeline in Airflow"))],
