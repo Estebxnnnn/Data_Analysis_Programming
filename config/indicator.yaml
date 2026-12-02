@@ -1,0 +1,19 @@
+# Storm Analog Similarity (SAS) - parameters of the hazard indicator (tcmon.gold.analogs)
+#   D   = sum_i w_i * term_i / scale_i      SAS = 100 * exp(-D)
+# Defaults = Workshop 1 proposal, used in every Gold run since 19 Nov 2026.
+# Sensitivity of the top-5 analogs to these values: python -m tcmon.tools.sas_sensitivity
+sas:
+  window_h: 48                 # length of the current-track window compared (6-hourly fixes)
+  candidate_radius_km: 300     # a historical storm must pass this close to the current position
+  weights:                     # renormalized to sum to 1
+    track: 0.25                # mean great-circle distance between paired fixes
+    wind: 0.25                 # mean |wind difference|
+    heading: 0.25              # mean |heading difference| (circular)
+    doy: 0.25                  # |day-of-year difference| (circular): same part of the season
+  scales:                      # one "reference unit" of each term
+    track_km: 250
+    wind_kt: 15
+    heading_deg: 45
+    doy_days: 30
+  missing_term: 1.0            # value of a wind/heading term that cannot be computed (old storms without wind)
+  bands: {high: 70, moderate: 40}   # SAS >= 70 high, 40-69 moderate, < 40 low (labels only)
