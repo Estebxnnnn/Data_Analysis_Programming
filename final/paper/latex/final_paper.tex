@@ -1,0 +1,223 @@
+% =====================================================================
+%  TC-Analog Monitor - Final Paper (IEEE conference layout)
+%  Team 4 - Tropical Cyclone Monitoring
+%  Data Analysis Programming 2026-II, Universidad Distrital FJC
+%  Build: pdflatex final_paper.tex (run twice)
+% =====================================================================
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+% ---------- page geometry (IEEE conference, US letter) --------------
+\usepackage[letterpaper,top=0.75in,bottom=1in,left=0.625in,right=0.625in,columnsep=0.25in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}            % Times text and math
+\usepackage[scaled=0.86]{helvet}
+\usepackage{courier}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{array,booktabs,tabularx,multirow,makecell}
+\usepackage{stfloats}            % bottom-placed double-column floats
+\usepackage{balance}
+\usepackage[hyphens]{url}
+\makeatletter\g@addto@macro\UrlBreaks{\do\_\do\&\do\=\do\?\do\.}\makeatother
+\usepackage[colorlinks=false,pdfborder={0 0 0},pdftitle={Comparing a Tropical Cyclone in Progress with Its Historical Analogs},pdfauthor={O. Pena, R. Lopez, B. Ramirez}]{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage[font=footnotesize,labelsep=period]{caption}
+\usepackage{enumitem}
+
+% ---------- editable values ----------------------------------------
+\newcommand{\repourl}{\url{https://github.com/Estebxnnnn/Data_Analysis_Programming}}
+
+% ---------- IEEE-like headings --------------------------------------
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\Alph{subsection}}
+\renewcommand{\thesubsubsection}{\arabic{subsubsection})}
+\titleformat{\section}{\centering\normalsize\scshape}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{10pt plus 2pt minus 2pt}{5pt plus 1pt}
+\titleformat{\subsection}{\normalsize\itshape}{\thesubsection.}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{7pt plus 2pt minus 1pt}{3pt plus 1pt}
+\titleformat{\subsubsection}[runin]{\normalsize\itshape}{\thesubsubsection}{0.4em}{}[:]
+\titlespacing*{\subsubsection}{\parindent}{3pt}{0.5em}
+
+% ---------- captions: "Fig. 1." below, "TABLE I" above ---------------
+\renewcommand{\figurename}{Fig.}
+\renewcommand{\thetable}{\Roman{table}}
+\DeclareCaptionFormat{ieeetable}{\centering\textsc{#1}\\\textsc{#3}\par}
+\DeclareCaptionLabelSeparator{ieeenone}{}
+\captionsetup[table]{format=ieeetable,labelsep=ieeenone,skip=3pt,font=footnotesize,name=TABLE}
+\captionsetup[figure]{skip=4pt,justification=justified,singlelinecheck=true}
+
+% ---------- misc ----------------------------------------------------
+\setlength{\parindent}{1em}
+\setlist{nosep,leftmargin=1.4em}
+\newcommand{\code}[1]{\texttt{\footnotesize #1}}
+\renewcommand{\arraystretch}{1.12}
+\setlength{\tabcolsep}{3.5pt}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\lstset{basicstyle=\ttfamily\scriptsize,breaklines=true,breakatwhitespace=false,
+        columns=fullflexible,keepspaces=true,frame=tb,framerule=0.4pt,
+        xleftmargin=2pt,xrightmargin=2pt,aboveskip=4pt,belowskip=4pt,
+        literate={°}{{$^\circ$}}1}
+\pagestyle{empty}
+\renewcommand{\lstlistingname}{Listing}
+\captionsetup[lstlisting]{font=footnotesize,labelsep=period,justification=centering,singlelinecheck=false,skip=2pt}
+\urlstyle{same}
+
+\newcommand{\tbd}[1]{\textbf{\textcolor{red}{[#1]}}}
+\begin{document}
+\twocolumn[{%
+\begin{center}
+{\fontsize{21}{25}\selectfont Comparing a Tropical Cyclone in Progress with Its Historical\\[2pt] Analogs: An Idempotent Multi-Source Pipeline over IBTrACS and GDACS\par}
+\vspace{10pt}
+\begin{tabular}{@{}c@{\hspace{3.2em}}c@{\hspace{3.2em}}c@{}}
+\textit{Omar Peña} & \textit{Rosa López} & \textit{Brayan Ramírez}\\
+\footnotesize Universidad Distrital FJC & \footnotesize Universidad Distrital FJC & \footnotesize Universidad Distrital FJC\\
+\footnotesize Bogotá, Colombia & \footnotesize Bogotá, Colombia & \footnotesize Bogotá, Colombia
+\end{tabular}\\[6pt]
+{\footnotesize Data Analysis Programming 2026-II, Team 4 \textendash{} Instructor: Eng. Carlos Andrés Sierra, M.Sc. \textendash{} Code and data samples: \repourl{}\par}
+\vspace{12pt}
+\end{center}
+}]
+
+\noindent{\bfseries\itshape Abstract}\textbf{\textemdash Emergency analysts who follow a tropical cyclone want to know whether anything similar has happened before, but the best-track archive and the operational alert feeds that could answer this differ in format, update rate, wind definition and naming. We present TC-Analog Monitor, a pipeline that integrates the IBTrACS best-track archive and the GDACS alert service into one canonical relational model, keeps every file as received, and ranks, for each storm in progress, the five most similar storms of its basin since 1980 with a Storm Analog Similarity (SAS) score. The pipeline is idempotent at four levels, so repeated historical or incremental runs add no rows; a time--distance--name rule links 93.8\% of 1,184 GDACS alert episodes to an IBTrACS storm, agreeing with the names in 98.9\% of the cases where both sources name the storm; and the best analog is unchanged in 26 of 28 alternative settings of the indicator's weights and scales. For Cyclone XAVIER (South Pacific, November 2026) the closest analog scored only 41/100, and all five analogs strengthened in the 48~h after their matching point.}
+
+\vspace{4pt}
+\noindent{\bfseries\itshape Index Terms}\textbf{\textemdash tropical cyclones, analog method, data integration, entity resolution, idempotent ingestion, data quality.}
+
+\section{Introduction}
+
+Each year about 80 tropical cyclones form worldwide. When one threatens a coast, analysts in risk offices and humanitarian teams prepare briefings under time pressure, and a recurring question is whether the storm resembles a past one whose impacts and response are known. Official forecasts answer what the storm will do; they do not say which historical storms it looks like.
+
+Two open sources contain what is needed. IBTrACS merges the best tracks of all agencies since the nineteenth century \cite{knapp2010,ibtracs}, but its live subset is revised a few times a week. GDACS issues alerts within hours of each advisory \cite{gdacs}, but reports the peak wind of the storm so far rather than its current intensity, names storms differently and keeps no history before 2015. Combining them raises three engineering problems: keeping a consistent model while two providers update at different rates, deciding which records describe the same storm, and defining a similarity score that an analyst can read without mistaking it for a forecast.
+
+This paper makes three contributions:
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
+\item an ingestion design that is idempotent at the batch, run, record and file levels, with provider-level record keys and content hashes (Section~\ref{sec:system});
+\item a matching rule between alert episodes and best-track storms, evaluated against the names it does not depend on (Section~\ref{sec:match});
+\item the SAS indicator, with documented parameters and a sensitivity analysis of its ranking (Section~\ref{sec:sas}).
+\end{itemize}
+
+\section{Related Work}
+
+The analog idea goes back to Lorenz, who searched for past atmospheric states resembling the present one \cite{lorenz}; analog ensembles have since been used for probabilistic forecasting of surface variables \cite{dellemonache}. Our use is descriptive: we report resemblance and what the analogs did next, not a forecast. IBTrACS documents its merging rules and the differences between agencies' wind averaging periods \cite{knapp2010}, which we keep as an attribute rather than converting. On the data side, we follow the view that data quality is fitness for use measured along several dimensions \cite{wang1996,dama}, and we measure it continuously with KPIs rather than once.
+
+\section{Data}\label{sec:data}
+
+Table~\ref{tab:p-sources} lists the four sources. All were queried and profiled before any code was written. The archive held 312,394 fixes at profiling time, with eight data-quality problems confirmed in real records: units on the second line, blanks written as one space, 12,690 fixes with only a 10-min wind, 1,169 spur-track fixes, 7,639 longitudes above 180°, 38,257 placeholder names, GDACS times without a zone and GDACS severity in km/h equal to the peak wind so far.
+
+\begin{table}[t]
+\caption{Sources}\label{tab:p-sources}
+\centering\footnotesize
+\begin{tabularx}{\columnwidth}{@{}L{2.0cm} l Y@{}}
+\toprule
+Source & Role & Change detection\\
+\midrule
+IBTrACS since 1980 & historical & ETag / Last-Modified, file\\
+GDACS archive 2015-- & historical & last completed month\\
+IBTrACS ACTIVE & incremental & conditional GET + SHA-256\\
+GDACS last 7 days & incremental & record hash in Silver\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{System}\label{sec:system}
+
+\subsection{Architecture}
+The stack runs locally with Docker Compose (Fig.~\ref{fig:p-arch}). Every response is stored as received in a raw landing zone. An hourly Airflow DAG extracts the two live feeds; a Silver step cleans each batch with Pandas, quarantines invalid records and writes typed Parquet; a PySpark job computes the quality KPIs and the analogs; and a loader upserts everything into a PostgreSQL model with tables for sources, runs, watermarks, events, two domain tables, event groups and rejected records. Two Dash applications read database views \cite{dash}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{arch_final.png}
+\caption{Architecture of TC-Analog Monitor.}
+\label{fig:p-arch}
+\end{figure}
+
+\subsection{Idempotency}
+Every load can be repeated safely because duplicates are removed at four levels: (i)~within a batch by record identifier; (ii)~across batches by a hash of the business fields, so Silver writes only new or revised records; (iii)~in the database by a provider-level key, \code{IB:<SID>:<time>} or \code{GD:<eventid>:<episode>}, with an upsert that rewrites a row only when its content hash changes; (iv)~for files and runs by a register of loaded files and a unique run key. Level (iii) solved a problem the lake alone could not: the same fix arriving from the archive and from the live file had two identifiers in Silver, because the source was part of the key. Watermarks advance only after the data they cover are written.
+
+\section{Matching Alerts to Storms}\label{sec:match}
+
+An alert episode $a$ at time $t_a$ and position $p_a$ is compared with every IBTrACS storm $s$ that has a fix within $\pm H$ hours; for each storm the fix $f_s$ closest in time is kept and must lie within $R$~km:
+\begin{equation}
+\mathrm{score}(a,s) = \frac{d(p_a, p_{f_s})}{R} + \frac{|t_a - t_{f_s}|}{H} - \beta\,[\mathrm{name}_a = \mathrm{name}_s],
+\end{equation}
+with $H=6$~h, $R=300$~km and $\beta=0.5$; the lowest score wins. Episodes of one GDACS event left without a candidate inherit the storm matched by most of its other episodes, and the rest form their own group. Because names only break ties, agreement with names is an independent check. Table~\ref{tab:p-match} reports the result.
+
+\begin{table}[t]
+\caption{Matching Results}\label{tab:p-match}
+\centering\footnotesize
+\begin{tabular}{@{}lr@{}}
+\toprule
+Alert episodes (2015--2026) & 1,184\\
+Matched to an IBTrACS storm & 1,111 (93.8\%)\\
+\quad with name agreement / by time and distance only & 967 / 144\\
+Unmatched (own group) & 73\\
+Names agree, where both are named (978) & 98.9\%\\
+Median distance to matched fix & 20.6 km\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Storm Analog Similarity}\label{sec:sas}
+
+The last 48~h of the current storm are resampled to 6-hourly fixes. Candidates are the storms of the same basin since 1980, main tracks only, ended at least 15 days earlier, with a fix within 300~km of the current position. A window slides along each candidate; for each anchor,
+\begin{equation}
+D = \tfrac14\Big(\frac{\bar d}{250\,\mathrm{km}} + \frac{\overline{|\Delta V|}}{15\,\mathrm{kt}} + \frac{\overline{|\Delta\theta|}}{45^\circ} + \frac{|\Delta \mathrm{doy}|}{30\,\mathrm{d}}\Big), \quad \mathrm{SAS} = 100\,e^{-D},
+\end{equation}
+where $\bar d$ is the mean distance between paired fixes, $\Delta V$ the wind difference, $\Delta\theta$ the heading difference and $\Delta\mathrm{doy}$ the circular day-of-year difference. A term without data counts as 1: without this rule, old storms with no wind data ranked first. Scores of 70 and above are labelled high, 40--69 moderate.
+
+\emph{Sensitivity.} Each candidate is scored once and re-ranked under 15 alternative settings (each weight doubled, each term removed, scales halved and doubled, missing-term value changed). Table~\ref{tab:p-sens} summarizes the result for the two storms current on 2 December 2026, XAVIER (33 candidates) and AKVAN (North Indian Ocean, 63 candidates). The best analog survives 13 of 14 alternative settings for each storm and, on average, 4.3 of the five analogs remain. Only removing a whole term changes the leader; doubling or halving a weight or a scale moves SAS by at most 8 points. The ranking is therefore robust, while the band labels near 40 and 70 are not, and should be read as labels rather than thresholds.
+
+\begin{table}[t]
+\caption{Sensitivity of the Top Five}\label{tab:p-sens}
+\centering\footnotesize
+\begin{tabular}{@{}lcc@{}}
+\toprule
+ & XAVIER & AKVAN\\
+\midrule
+Baseline best analog & RON 1998 (41) & JAWAD 2021 (62)\\
+Same \#1 in 14 alternatives & 13 & 13\\
+Mean top-5 overlap & 4.2 / 5 & 4.4 / 5\\
+SAS range of \#1 & 33--48 & 55--68\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results}
+
+The historical load stored 312,498 best-track fixes of 5,019 storms and 1,184 alert episodes; repeating it, or repeating an incremental run, added no row. Cyclone XAVIER (South Pacific, peak 128~kt) was more intense than 95\% of the basin's storms since 1980. Its closest analog, RON (1998), scored 41; the next four scored 24--28, which says that the storm had no close precedent. All five analogs strengthened in the 48~h after their matching point (median $+10$~kt) and none reached land within 72~h. The sources disagreed as expected: GDACS reported a peak of 130~kt against 128~kt in IBTrACS, and its updates were 78~h ahead of the best track during the storm and 30~h behind after the alert was closed. Fig.~\ref{fig:p-dash} shows the dashboard the analyst uses.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{storytelling_2_map_similarity.png}
+\caption{Dashboard: track of XAVIER, its five analogs and their SAS.}
+\label{fig:p-dash}
+\end{figure}
+
+\section{Discussion and Limitations}
+
+The weights and scales of SAS are expert choices and were not fitted to outcomes; a natural next step is to measure whether the analogs' 48-h intensity change has any skill against the observed change. The matching rule can fail for two storms close in time and space, which happens in the Western Pacific; the name bonus resolves most of these cases. The system runs on one laptop, so its coverage has gaps when the machine is off. Finally, the GDACS archive is almost empty before 2015, which limits the matching evaluation to the last decade.
+
+\section{Conclusion}
+
+Integrating an archive and an alert feed that disagree on identifiers, wind definitions and names needs explicit keys, content hashes and a matching rule that does not depend on names. With those in place, a simple, documented similarity score gives analysts a useful reference: which past storms looked like this one, how close they were, and what they did next, presented as history rather than prediction.
+
+\balance
+\begin{thebibliography}{20}
+\footnotesize
+\setlength{\itemsep}{1pt}
+\bibitem{knapp2010} K.~R. Knapp, M.~C. Kruk, D.~H. Levinson, H.~J. Diamond, and C.~J. Neumann, ``The International Best Track Archive for Climate Stewardship (IBTrACS): Unifying tropical cyclone data,'' \emph{Bull. Amer. Meteor. Soc.}, vol.~91, no.~3, pp.~363--376, 2010.
+\bibitem{ibtracs} J.~Gahtan \emph{et al.}, ``International Best Track Archive for Climate Stewardship (IBTrACS) Project, Version 4.01,'' NOAA NCEI, 2024, doi: 10.25921/82ty-9e16.
+\bibitem{gdacs} Global Disaster Alert and Coordination System, ``GDACS API,'' European Commission JRC and UN OCHA. [Online]. Available: \url{https://www.gdacs.org/}
+\bibitem{lorenz} E.~N. Lorenz, ``Atmospheric predictability as revealed by naturally occurring analogues,'' \emph{J. Atmos. Sci.}, vol.~26, no.~4, pp.~636--646, 1969.
+\bibitem{dellemonache} L.~Delle Monache, T.~Nipen, Y.~Liu, G.~Roux, and R.~Stull, ``Probabilistic weather prediction with an analog ensemble,'' \emph{Mon. Wea. Rev.}, vol.~141, no.~10, pp.~3498--3516, 2013.
+\bibitem{wang1996} R.~Y. Wang and D.~M. Strong, ``Beyond accuracy: What data quality means to data consumers,'' \emph{J. Manage. Inf. Syst.}, vol.~12, no.~4, pp.~5--33, 1996.
+\bibitem{dama} DAMA International, \emph{DAMA-DMBOK: Data Management Body of Knowledge}, 2nd~ed. Technics Publications, 2017.
+\bibitem{dash} Plotly Technologies Inc., ``Dash Python user guide.'' [Online]. Available: \url{https://dash.plotly.com/}
+\end{thebibliography}
+
+\end{document}

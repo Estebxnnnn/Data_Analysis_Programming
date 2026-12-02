@@ -35,7 +35,7 @@ import common as c  # noqa: E402
 
 PORT = 8050
 REFRESH_MS = 5 * 60 * 1000
-SOURCE = "Gold storytelling file (TC-Analog Monitor), built from IBTrACS v04r01 and GDACS"
+SOURCE = "Gold storytelling data (TC-Analog Monitor), built from IBTrACS v04r01 and GDACS"
 BASINS = {"NA": "North Atlantic", "EP": "Eastern Pacific", "WP": "Western Pacific", "NI": "North Indian Ocean",
           "SI": "South Indian Ocean", "SP": "South Pacific", "SA": "South Atlantic"}
 COMPASS = ["north", "north-northeast", "northeast", "east-northeast", "east", "east-southeast", "southeast",
@@ -344,8 +344,7 @@ def fig_recent(recent: pd.DataFrame | None) -> go.Figure:
         colors = d["alert_level"].map(c.ALERT_COLORS).fillna(c.SOURCE_COLORS["ibtracs_active"]) \
             if kind == "tc_alert_episode" else c.SOURCE_COLORS["ibtracs_active"]
         fig.add_trace(go.Scattergeo(
-            lon=d["longitude"], lat=d["latitude"], mode="markers+text", name=label, text=names,
-            textposition="top center", textfont={"size": 10},
+            lon=d["longitude"], lat=d["latitude"], mode="markers", name=label, text=names,
             marker={"size": 9 if kind == "tc_track_fix" else 11, "symbol": sym, "color": colors,
                     "line": {"width": 1, "color": "#FFFFFF"}},
             customdata=d[["ts", "severity", "group_id"]].astype(str).values,

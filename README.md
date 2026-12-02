@@ -148,6 +148,7 @@ clean-state run: [`workshop_4/integration_log.md`](workshop_4/integration_log.md
 | 2 | [`workshop_2/report/group4_workshop2.pdf`](workshop_2/report/group4_workshop2.pdf) | [`workshop_2/`](workshop_2/README.md): Docker + Airflow, Bronze and Silver DAGs |
 | 3 | [`workshop_3/report/group4_workshop3.pdf`](workshop_3/report/group4_workshop3.pdf) | [`workshop_3/`](workshop_3/README.md): PySpark Gold, governance KPIs, analogs |
 | 4 | [`workshop_4/report/group4_workshop4.pdf`](workshop_4/report/group4_workshop4.pdf) | [`workshop_4/`](workshop_4/README.md): dashboards, integration log |
+| Final | [`final/report/group4_final_report.pdf`](final/report/group4_final_report.pdf) | [`final/`](final/README.md): paper, slides, poster, evidence |
 
 ## Repository structure
 ```
