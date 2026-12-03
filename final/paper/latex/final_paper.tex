@@ -109,6 +109,27 @@ The analog idea goes back to Lorenz, who searched for past atmospheric states re
 
 Table~\ref{tab:p-sources} lists the four sources. All were queried and profiled before any code was written. The archive held 312,394 fixes at profiling time, with eight data-quality problems confirmed in real records: units on the second line, blanks written as one space, 12,690 fixes with only a 10-min wind, 1,169 spur-track fixes, 7,639 longitudes above 180°, 38,257 placeholder names, GDACS times without a zone and GDACS severity in km/h equal to the peak wind so far.
 
+\subsection{Preprocessing}
+Silver turns each Bronze batch into one row per observation: a best-track fix for IBTrACS and an alert episode for GDACS. Winds are converted to knots and times to UTC, longitudes are normalized to $[-180,180)$ and names are stripped of prefixes and year suffixes. The current wind is taken from \code{USA\_WIND} and, when missing, from \code{WMO\_WIND}; the averaging period (1-min, 10-min agency or unknown) is kept as an attribute, and the Saffir--Simpson category is computed only for 1-min winds. Storm speed and heading are derived from consecutive fixes when the source leaves them blank, and the derivation is flagged. Rows without an identifier, a valid time or a valid position are quarantined with the reason. Every Silver file follows a fixed 38-field schema and records the Bronze file each row came from.
+
+\subsection{Data-Quality Findings}
+A five-day audit of the running pipeline (45 Bronze files, 27 Silver runs) found nine problems that did not appear in the static samples. Table~\ref{tab:p-dq} lists the four with the largest effect and the change made in each case. The audit also showed that GDACS edits records in place: one episode changed its modification time nine times, so every layer keeps only the latest version of each record.
+
+\begin{table}[t]
+\caption{Data-Quality Findings and Fixes}\label{tab:p-dq}
+\centering\footnotesize
+\begin{tabularx}{\columnwidth}{@{}Y L{1.25cm} L{1.25cm}@{}}
+\toprule
+Finding $\rightarrow$ fix & Before & After\\
+\midrule
+GDACS HTTP 400 on timeout $\rightarrow$ retries at 4/8/16~s & 5 of 18 runs failed & 0 of 17\\
+Unchanged IBTrACS file stored every hour $\rightarrow$ conditional GET + SHA-256 & 13 of 13 stored & 2 of 17\\
+Empty Silver files $\rightarrow$ no file when nothing is new & 7 of 12 & 0 of 15\\
+Batch IQR flagged a real typhoon peak $\rightarrow$ 1980--2025 climatological fences & 16 flags & 0\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
 \begin{table}[t]
 \caption{Sources}\label{tab:p-sources}
 \centering\footnotesize
@@ -136,8 +157,60 @@ The stack runs locally with Docker Compose (Fig.~\ref{fig:p-arch}). Every respon
 \label{fig:p-arch}
 \end{figure}
 
+\subsection{Orchestration}
+Four Airflow DAGs share one image (Table~\ref{tab:p-dags}). Bronze writes a run manifest when it finishes, and a file sensor starts Silver only when a new manifest exists; Silver claims the manifests atomically, so two runs never process the same batch. The same code is exposed without Airflow through one command-line program, \code{ingest.py}, with three modes: \code{historical} (IBTrACS since 1980 and the GDACS archive month by month, resumable from the watermark), \code{incremental} (one Bronze run, Silver and the database load) and \code{status} (watermarks, last runs, row counts, data health and matching metrics).
+
+\begin{table}[t]
+\caption{Scheduled Pipelines}\label{tab:p-dags}
+\centering\footnotesize
+\begin{tabularx}{\columnwidth}{@{}l L{1.5cm} Y@{}}
+\toprule
+DAG & Schedule & Work\\
+\midrule
+\code{bronze\_ingestion} & hourly, :00 & GDACS last 7 days, IBTrACS ACTIVE; raw files\\
+\code{silver\_processing} & every 15 min & cleaning, quarantine, dedup; Parquet\\
+\code{gold\_processing} & hourly, :40 & PySpark: KPIs, analogs, storytelling\\
+\code{warehouse\_load} & every 15 min & upserts, run log, matching\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Data Model}
+The canonical model (Fig.~\ref{fig:p-er}) separates what every observation has in common from what depends on the provider. Table \code{event} holds one row per observation with its time, position, severity, source and content hash; \code{tc\_track\_fix} and \code{tc\_alert\_episode} hold the domain attributes of each kind; \code{event\_group} links each event to the real storm it describes. Operational tables record every run (\code{ingestion\_run}, unique on source, mode and run key), each source's watermark (\code{ingestion\_state}), quarantined records (\code{rejected\_record}, unique on a payload hash) and the files already loaded. Units are fixed by the schema: knots, hPa, degrees and UTC. Four views serve the dashboards: the latest Gold run of each kind, the health of each source and the events of the last 30 days.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.86\textwidth]{er_final.png}
+\caption{Canonical relational model in PostgreSQL (simplified; keys and the most used columns).}
+\label{fig:p-er}
+\end{figure*}
+
 \subsection{Idempotency}
 Every load can be repeated safely because duplicates are removed at four levels: (i)~within a batch by record identifier; (ii)~across batches by a hash of the business fields, so Silver writes only new or revised records; (iii)~in the database by a provider-level key, \code{IB:<SID>:<time>} or \code{GD:<eventid>:<episode>}, with an upsert that rewrites a row only when its content hash changes; (iv)~for files and runs by a register of loaded files and a unique run key. Level (iii) solved a problem the lake alone could not: the same fix arriving from the archive and from the live file had two identifiers in Silver, because the source was part of the key. Watermarks advance only after the data they cover are written.
+
+\subsection{Incremental Design}
+Each source has its own notion of ``new''. For the IBTrACS files the watermark is the server's ETag and modification time, so an unchanged file costs one HTTP 304 response and no download. For the GDACS feed the request covers the last seven days and changes are detected by the record hash, because the service edits records in place. For the GDACS archive the watermark is the last completed month. When the live copy and the archive copy of the same fix disagree, the live copy wins until the archive is updated; without this rule the two copies overwrote each other on every load.
+
+Table~\ref{tab:p-runs} shows the run log of the acceptance test on a clean database. The second historical load revealed the overwrite problem described above (73 changed rows); after the precedence rule, a third load and two incremental runs changed nothing.
+
+\begin{table}[t]
+\caption{Run Log of the Idempotency Test (2 December 2026)}\label{tab:p-runs}
+\centering\footnotesize
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Run & Source & In & New & Changed\\
+\midrule
+historical 1 & IBTrACS 1980-- & 312,498 & 312,498 & 0\\
+historical & GDACS archive & 1,372 & 1,184 & 34\\
+historical 2 & IBTrACS 1980-- & 312,498 & 0 & 73\\
+incremental $\times$2 & live feeds & 0 & 0 & 0\\
+historical 3 & IBTrACS 1980-- & 312,498 & 0 & 0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Data-Quality Monitoring}\label{sec:dq}
+Quality is measured on every Gold run, not once. About 150 KPI values per run cover eight dimensions: completeness, uniqueness, validity, conformity, timeliness, consistency, efficiency and volume, each with a target and a status. Some KPIs are descriptive and carry no target, for example the null rate of fields that a source never publishes. In the run of 2 December, required fields were 100\% complete, all Silver files matched the schema and no record was rejected. The failing KPIs described the situation rather than defects: hourly coverage failed for the hours the machine was off, and timeliness failed because the newest observation was from 24 November, when the last active storms dissipated. A data-health view gives, for each source, the hours since its last successful run, the runs and failures of the last 24~h and the rejected records, and the main dashboard shows it next to the analysis.
 
 \section{Matching Alerts to Storms}\label{sec:match}
 
@@ -162,6 +235,8 @@ Median distance to matched fix & 20.6 km\\
 \end{tabular}
 \end{table}
 
+The 144 episodes matched by time and distance alone are mostly early advisories issued before the storm was named, or names spelled differently by the two providers; the 73 unmatched episodes are mostly alerts for which IBTrACS had no fix within six hours, typically short-lived systems. The three parameters live in a configuration file and can be overridden through environment variables, so the evaluation can be repeated with other values without changing the code.
+
 \section{Storm Analog Similarity}\label{sec:sas}
 
 The last 48~h of the current storm are resampled to 6-hourly fixes. Candidates are the storms of the same basin since 1980, main tracks only, ended at least 15 days earlier, with a fix within 300~km of the current position. A window slides along each candidate; for each anchor,
@@ -172,20 +247,32 @@ where $\bar d$ is the mean distance between paired fixes, $\Delta V$ the wind di
 
 \emph{Sensitivity.} Each candidate is scored once and re-ranked under 15 alternative settings (each weight doubled, each term removed, scales halved and doubled, missing-term value changed). Table~\ref{tab:p-sens} summarizes the result for the two storms current on 2 December 2026, XAVIER (33 candidates) and AKVAN (North Indian Ocean, 63 candidates). The best analog survives 13 of 14 alternative settings for each storm and, on average, 4.3 of the five analogs remain. Only removing a whole term changes the leader; doubling or halving a weight or a scale moves SAS by at most 8 points. The ranking is therefore robust, while the band labels near 40 and 70 are not, and should be read as labels rather than thresholds.
 
-\begin{table}[t]
-\caption{Sensitivity of the Top Five}\label{tab:p-sens}
+\begin{table*}[t]
+\caption{Sensitivity of the Top Five Analogs to the SAS Parameters}\label{tab:p-sens}
 \centering\footnotesize
-\begin{tabular}{@{}lcc@{}}
+\begin{tabular}{@{}lccc@{\hspace{2.5em}}ccc@{}}
 \toprule
- & XAVIER & AKVAN\\
+ & \multicolumn{3}{c}{XAVIER, South Pacific (33 candidates)} & \multicolumn{3}{c}{AKVAN, North Indian (63 candidates)}\\
+Setting & Top-5 overlap & Best analog & SAS & Top-5 overlap & Best analog & SAS\\
 \midrule
-Baseline best analog & RON 1998 (41) & JAWAD 2021 (62)\\
-Same \#1 in 14 alternatives & 13 & 13\\
-Mean top-5 overlap & 4.2 / 5 & 4.4 / 5\\
-SAS range of \#1 & 33--48 & 55--68\\
+baseline & 5/5 & RON 1998 & 41 & 5/5 & JAWAD 2021 & 62\\
+weight track $\times$2 & 4/5 & RON 1998 & 41 & 5/5 & JAWAD 2021 & 62\\
+weight wind $\times$2 & 5/5 & RON 1998 & 43 & 5/5 & JAWAD 2021 & 65\\
+weight heading $\times$2 & 5/5 & RON 1998 & 44 & 4/5 & JAWAD 2021 & 58\\
+weight doy $\times$2 & 4/5 & RON 1998 & 38 & 4/5 & JAWAD 2021 & 62\\
+without track & 5/5 & ZAZU 2021 & 43 & 3/5 & JAWAD 2021 & 61\\
+without wind & 3/5 & RON 1998 & 39 & 3/5 & UNNAMED 1998 & 63\\
+without heading & 3/5 & RON 1998 & 37 & 5/5 & JAWAD 2021 & 68\\
+without doy & 3/5 & RON 1998 & 48 & 4/5 & JAWAD 2021 & 61\\
+track scale $\times$0.5 & 4/5 & RON 1998 & 33 & 5/5 & JAWAD 2021 & 55\\
+track scale $\times$2 & 5/5 & RON 1998 & 46 & 4/5 & JAWAD 2021 & 65\\
+wind scale $\times$0.5 & 4/5 & RON 1998 & 35 & 5/5 & JAWAD 2021 & 58\\
+wind scale $\times$2 & 4/5 & RON 1998 & 45 & 4/5 & JAWAD 2021 & 63\\
+missing term 0.5 & 5/5 & RON 1998 & 41 & 5/5 & JAWAD 2021 & 62\\
+missing term 2 & 5/5 & RON 1998 & 41 & 5/5 & JAWAD 2021 & 62\\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
 \section{Results}
 
@@ -198,9 +285,24 @@ The historical load stored 312,498 best-track fixes of 5,019 storms and 1,184 al
 \label{fig:p-dash}
 \end{figure}
 
+\section{Dashboard}
+The main dashboard (port 8050) is written for the analyst and follows a question--evidence--tension--decision structure in six sections: what the storm is doing now; the situation in one paragraph; whether a similar storm has happened before (map and SAS ranking); what those storms did next (wind aligned at the matching point, and the change after 48~h); context (alerts, sources, activity); and whether the data can be trusted now (Fig.~\ref{fig:p-health}). A second application (port 8051) shows the quality KPIs to the data team. Both read only database views, fall back to the newest Gold file when the database is down, use a colour-blind-safe palette, label every axis with units, start time-series axes at zero and cite the source under every chart. They refresh every five minutes.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{dashboard_section6.png}
+\caption{Section~6 of the main dashboard: recent events and data health per source, read from the database.}
+\label{fig:p-health}
+\end{figure}
+
 \section{Discussion and Limitations}
 
 The weights and scales of SAS are expert choices and were not fitted to outcomes; a natural next step is to measure whether the analogs' 48-h intensity change has any skill against the observed change. The matching rule can fail for two storms close in time and space, which happens in the Western Pacific; the name bonus resolves most of these cases. The system runs on one laptop, so its coverage has gaps when the machine is off. Finally, the GDACS archive is almost empty before 2015, which limits the matching evaluation to the last decade.
+
+\section{Lessons Learned and Future Work}
+Three lessons stand out. First, static samples hide the problems of a running pipeline: the timeouts, the redundant files and the in-place edits appeared only after days of hourly runs. Second, an identifier that includes the source is not enough to avoid duplicates when two sources publish the same observation; a provider-level key plus a content hash and an explicit precedence rule were needed. Third, a quality KPI that fails is useful when it explains why: the timeliness failures of late November reflected a quiet season, not a broken pipeline.
+
+Future work includes hosting the stack on a server for continuous coverage, measuring the skill of the analogs' 48-h intensity change against what the storms actually did, adding the advisories of the U.S. National Hurricane Center as a third source, and alerting when a source fails for more than six hours.
 
 \section{Conclusion}
 
